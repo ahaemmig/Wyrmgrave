@@ -6,8 +6,10 @@ const os = require('os');
 const path = require('path');
 const { HERO, DUEL, okDeck, deckOf } = require('./public/js/rules.js');
 const { Duel } = require('./server/duels.js');
+const lan = require('./server/lan.js');
 
-const PORT = +process.argv[2] || +process.env.PORT || 3000;
+const WISH = +process.env.PORT || 3000;              // the port to use when none is given
+let PORT = WISH;
 const ROOT = path.join(__dirname, 'public');
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.webp': 'image/webp', '.woff2': 'font/woff2', '.txt': 'text/plain; charset=utf-8' };
 const EMOTES = 4;
@@ -111,7 +113,7 @@ function stream(req, res, m) {
   });
 }
 
-http.createServer(async (req, res) => {
+const server = http.createServer(async (req, res) => {
   try {
     const url = new URL(req.url, 'http://x');
     if (url.pathname === '/api/info') return reply(res, 200, { game: 'wyrmgrave', urls: addresses() });
@@ -133,11 +135,38 @@ http.createServer(async (req, res) => {
       fs.createReadStream(file).pipe(res);
     });
   } catch (e) { if (!res.headersSent) reply(res, 400, { error: 'bad request' }); else res.end(); }
-}).listen(PORT, () => {
-  console.log(`\n  Wyrmgrave is running.\n\n  On this computer:  http://localhost:${PORT}`);
-  for (const a of addresses()) console.log(`  For other players: ${a}`);
-  console.log('\n  Stop it with Ctrl+C.\n');
-}).on('error', e => {
-  console.error(e.code === 'EADDRINUSE' ? `Port ${PORT} is already in use. Try another one, for example: npm start -- 3001` : e.message);
-  process.exit(1);
 });
+
+/* start(port) resolves to the port in use; with fallback it takes the next free one */
+function start_(port = WISH, fallback = false) {
+  return new Promise((ok, no) => {
+    const failed = e => {
+      if (fallback && port !== 0 && (e.code === 'EADDRINUSE' || e.code === 'EACCES')) start_(port < WISH + 5 ? port + 1 : 0, true).then(ok, no);
+      else no(e);
+    };
+    server.once('error', failed);
+    server.listen(port, () => { server.off('error', failed); PORT = server.address().port; lan.announce(() => ({ port: PORT, rooms: list() })); ok(PORT); });
+  });
+}
+/* is anyone fighting on this server right now? */
+const busy = () => [...rooms.values()].some(r => r.duel && !r.duel.g.over && !r.closed);
+/* stop() ends all games, tells the players and closes every connection */
+function stop() {
+  lan.quiet();
+  for (const r of rooms.values()) r.duel?.stop();
+  for (const p of players.values()) { clearTimeout(p.bye); const res = p.res; send(p, { type: 'closed' }); p.res = null; p.room = null; res?.end(); }
+  rooms.clear(); players.clear();
+  return new Promise(ok => { server.close(() => ok()); setTimeout(() => server.closeAllConnections?.(), 300); });
+}
+module.exports = { start: start_, stop, busy };
+
+if (require.main === module) {
+  start_(+process.argv[2] || WISH).then(() => {
+    console.log(`\n  Wyrmgrave is running.\n\n  On this computer:  http://localhost:${PORT}`);
+    for (const a of addresses()) console.log(`  For other players: ${a}`);
+    console.log('\n  Stop it with Ctrl+C.\n');
+  }, e => {
+    console.error(e.code === 'EADDRINUSE' ? `Port ${+process.argv[2] || WISH} is already in use. Try another one, for example: npm start -- 3001` : e.message);
+    process.exit(1);
+  });
+}

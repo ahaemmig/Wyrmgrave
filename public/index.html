@@ -13,7 +13,7 @@
 <main id="app">
   <section class="view" id="title"><div class="bgp"></div>
     <div class="in"><h1>Wyrmgrave</h1><p>The mountain has woken, and it wants the road between. Build a deck, beat ten foes and climb to the dragon.</p>
-      <div class="row"><button class="btn" id="bgo">Begin campaign</button><button class="btn alt" id="bnew" hidden>New campaign</button><button class="btn alt" id="bduel" hidden>Play against others</button><button class="btn alt" id="bhow">How to play</button></div></div>
+      <div class="row"><button class="btn" id="bgo">Begin campaign</button><button class="btn alt" id="bnew" hidden>New campaign</button><button class="btn alt" id="bduel" hidden>Play against others</button><button class="btn alt" id="bhow">How to play</button><button class="btn alt" id="bquit" hidden>Quit</button></div></div>
     <div class="corner"><button class="ico snd" aria-label="Sound"></button></div></section>
   <section class="view" id="heroes"><div class="in"><h2>Who takes the road?</h2><div class="hs" id="hs"></div><button class="btn alt" id="hback">Back</button></div></section>
   <section class="view" id="map"><div class="wrap"><div class="mtop"><button class="ico" id="mhome" aria-label="Title screen"></button><button class="btn alt" id="mdeck">Deck</button><div class="relics" id="mrel"></div></div>
@@ -25,7 +25,8 @@
       <h3>Deck</h3><div class="seg" id="ldeck"></div><button class="link" id="lshow">Look at the cards</button>
       <label class="chk"><input type="checkbox" id="lown"> <span>Both players may bring their campaign deck</span></label>
       <button class="btn" id="lopen">Open a game</button></div>
-      <div class="open panel"><h3>Open games</h3><div id="lrooms"></div><div class="addr"><b>Other players join at</b><div id="laddr"></div></div></div></div><p id="lerr" role="alert"></p></div></section>
+      <div class="open panel"><h3>Open games</h3><div id="lrooms"></div><div class="addr"><b id="laddrt">Other players join at</b><div id="laddr"></div></div>
+        <form class="addr" id="lfind" hidden><label for="lto">Game not in the list?</label><p>Type the address that the other player sees here.</p><div class="findrow"><input id="lto" placeholder="192.168.1.20:3000" autocomplete="off" spellcheck="false" maxlength="80"><button class="btn alt">Connect</button></div><button type="button" class="link" id="lhome" hidden>Back to my own games</button></form></div></div><p id="lerr" role="alert"></p></div></section>
   <section class="view" id="battle"><div class="bgp"></div>
     <div id="stage"><div class="bar" id="bar1"></div><div class="bline" id="row1"></div><div id="mid"><div id="hint" role="status"></div><b id="clock"></b><button class="btn" id="end">End turn</button></div><div class="bline" id="row0"></div><div class="bar" id="bar0"></div><div id="hand"></div></div>
     <div id="peek"></div><div id="reveal"></div><div id="ban"></div><div id="note" role="status"></div><div class="corner"><button class="ico" id="btalk" aria-label="Say something" hidden></button><button class="ico snd" aria-label="Sound"></button><button class="ico" id="bmenu" aria-label="Menu"></button></div></section>

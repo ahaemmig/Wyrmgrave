@@ -1,6 +1,6 @@
 # Wyrmgrave
 
-### [Play it in your browser](https://ahaemmig.github.io/Wyrmgrave/)
+### [Download for Windows](https://github.com/ahaemmig/Wyrmgrave/releases/latest/download/Wyrmgrave-Setup.exe) or [play the campaign in your browser](https://ahaemmig.github.io/Wyrmgrave/)
 
 A dark medieval fantasy card game for the browser. Fight your way through a campaign of ten battles, or duel another player over your network.
 
@@ -11,34 +11,49 @@ A dark medieval fantasy card game for the browser. Fight your way through a camp
 - Fuse two or three copies of a card into a stronger one
 - Duels for two players with open games, rematches and reconnecting
 
-## Start
+## Install it on Windows
+
+1. Download [Wyrmgrave-Setup.exe](https://github.com/ahaemmig/Wyrmgrave/releases/latest/download/Wyrmgrave-Setup.exe) and open it.
+2. Windows may show "Windows protected your PC", because the installer has no paid signature. Choose **More info**, then **Run anyway**.
+3. Start **Wyrmgrave** from the desktop.
+
+**Begin campaign** is for playing alone and works offline. **Play against others** starts the server inside the app; there is nothing else to install or type.
+
+## Play against others
+
+1. Both players start the app and choose **Play against others**. They have to be in the same network.
+2. Allow Wyrmgrave on private networks when Windows asks.
+3. One player opens a game. It shows up in the other player's list, who joins it.
+
+If a game does not show up, type the address that the other player sees into **Game not in the list?**. Players without the app, for example on a phone, open that address in a browser. The player who opened the game has to keep the app open.
+
+## Run the server without the app
 
 You need [Node.js](https://nodejs.org) 18 or newer. There is nothing else to install.
 
-After Installation you need to open Powershell and go to the folder with server (usually under: C:\Users\"xxx"\Downloads\Wyrmgrave-main\Wyrmgrave-main
+Open PowerShell and go to the folder with `server.js` (usually `C:\Users\<your name>\Downloads\Wyrmgrave-main\Wyrmgrave-main`), then run:
+
 ```
 node server.js
 ```
 
-Then open http://localhost:3000. To use another port: `npm start -- 3001`
+Then open http://localhost:3000. To use another port: `npm start -- 3001`. Everyone else opens the address that the window lists for other players, such as `http://192.168.1.20:3000`.
 
-## Play against others
+To try a duel alone, open http://localhost:3000 in two browser tabs.
 
-1. Start the game on one computer. The window lists an address for other players, such as `http://192.168.1.20:3000`.
-2. Everyone opens that address in a browser. Phones work too, as long as they are in the same network.
-3. Choose **Play against others**. One player opens a game, the other one joins it.
-
-To try it alone, open http://localhost:3000 in two browser tabs.
-
-**Others cannot connect?** The firewall usually blocks it. On Windows, allow Node.js on private networks when Windows asks. Guest networks often keep devices apart, so use the normal one.
+**Others cannot connect?** The firewall usually blocks it. On Windows, allow Wyrmgrave (or Node.js) on private networks when Windows asks. Guest networks often keep devices apart, so use the normal one.
 
 **Over the internet:** run it on a server or a hosting service that runs Node.js, with the start command `npm start`. The server reads its port from the `PORT` variable. Run only one instance, because open games are kept in memory. GitHub Pages can only show the campaign: it cannot run the server, so the duel button stays hidden there.
+
+## Build the installer
+
+GitHub builds it after every change to the game and puts it on the [releases page](https://github.com/ahaemmig/Wyrmgrave/releases). Raise `version` in `package.json` to start a new release. To build it yourself on Windows: `npm install`, then `npm run installer`. The result is `dist/Wyrmgrave-Setup.exe`.
 
 ## Good to know
 
 - A turn lasts 100 seconds. A player who loses the connection has 60 seconds to come back. Change this with the variables `TURN_SECONDS` and `AWAY_SECONDS`.
 - The rules of a duel run on the server. A browser never receives the other player's hand.
-- The campaign is saved in the browser, separately for each address. Progress on `localhost` does not show up on `192.168…`.
+- The campaign is saved where you play it. The app and each browser address keep their own progress.
 - There are no accounts and no passwords. Anyone who can open the address can play.
 
 ## Where things are
@@ -52,6 +67,8 @@ To try it alone, open http://localhost:3000 in two browser tabs.
 | `public/art/` | Card pictures, named after the card's id |
 | `server.js` | Web server and list of open games |
 | `server/duels.js` | One running duel |
+| `server/lan.js` | Finds games in the same network |
+| `desktop/` | The desktop app |
 
 To change a card, edit its line at the top of `public/js/rules.js`: `c` is the cost, `a` the attack, `d` the defense. For a new card, add a line there and a 3:4 picture named `<id>.webp` in `public/art/`.
 

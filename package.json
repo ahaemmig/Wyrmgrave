@@ -1,9 +1,33 @@
 {
   "name": "wyrmgrave",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "A dark medieval fantasy card game with a campaign and duels between players",
+  "author": "ahaemmig",
   "private": true,
   "main": "server.js",
-  "scripts": { "start": "node server.js" },
-  "engines": { "node": ">=18" }
+  "scripts": {
+    "start": "node server.js",
+    "desktop": "electron desktop/main.js",
+    "installer": "electron-builder --win --x64 --publish never"
+  },
+  "engines": { "node": ">=18" },
+  "devDependencies": { "electron": "45.8.2", "electron-builder": "26.18.0" },
+  "build": {
+    "appId": "com.github.ahaemmig.wyrmgrave",
+    "productName": "Wyrmgrave",
+    "directories": { "output": "dist", "buildResources": "desktop" },
+    "extraMetadata": { "main": "desktop/main.js" },
+    "files": ["desktop/*", "server.js", "server/*", "public/**/*", "package.json"],
+    "electronLanguages": ["en-US", "de"],
+    "win": { "target": "nsis", "icon": "desktop/icon.ico" },
+    "nsis": {
+      "artifactName": "Wyrmgrave-Setup.exe",
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": "always",
+      "shortcutName": "Wyrmgrave",
+      "deleteAppDataOnUninstall": false
+    }
+  }
 }

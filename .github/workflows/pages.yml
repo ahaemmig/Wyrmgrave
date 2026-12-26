@@ -1,3 +1,5 @@
+# Puts the game online at https://<your name>.github.io/<repository>/
+# Only the campaign: duels need the server, which GitHub Pages cannot run.
 name: Put the game online
 
 on:
