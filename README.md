@@ -15,8 +15,9 @@ A dark medieval fantasy card game for the browser. Fight your way through a camp
 
 You need [Node.js](https://nodejs.org) 18 or newer. There is nothing else to install.
 
+After Installation you need to open Powershell and go to the folder with server (usually under: C:\Users\"xxx"\Downloads\Wyrmgrave-main\Wyrmgrave-main
 ```
-npm start
+node server.js
 ```
 
 Then open http://localhost:3000. To use another port: `npm start -- 3001`
