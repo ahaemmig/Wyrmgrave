@@ -1,5 +1,7 @@
 # Wyrmgrave
 
+### [Play it in your browser](https://ahaemmig.github.io/Wyrmgrave/)
+
 A dark medieval fantasy card game for the browser. Fight your way through a campaign of ten battles, or duel another player over your network.
 
 ![A duel in Wyrmgrave](docs/duel.webp)
