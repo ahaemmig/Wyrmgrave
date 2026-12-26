@@ -1,6 +1,6 @@
 /* ---------- MUSIC: one looping piece per place, blended from one to the next ---------- */
 /* exact length of each loop in seconds; the files hold a little more on both ends, so the seam cannot be heard */
-const PIECE={title:84.705882,road:77.419355,battle:81.355932,storm:85.714286,boss:82.285714};
+const PIECE={title:84.705882,road:77.419355,battle:81.355932,storm:85.714286,boss:82.285714,road2:80,battle2:76.190476,boss2:85.714286,road3:80,battle3:69.565217,boss3:65.753425};
 const MUS={want:null,now:null,buf:new Map(),at:{},bus:null};
 function musicBus(){const a=context();if(!a)return null;if(!MUS.bus){MUS.bus=a.createGain();MUS.bus.gain.value=level();MUS.bus.connect(master)}return a}
 const level=()=>document.hidden?0:VOL.music*VOL.music*1.3;
@@ -12,11 +12,11 @@ function fade(o,s){const a=AC,t=a.currentTime;o.g.gain.cancelScheduledValues(t);
 function music(n,slow){if(MUS.want===n)return;MUS.want=n;playNow(slow)}
 async function playNow(slow){const n=MUS.want;if(MUS.now&&MUS.now.n!==n){fade(MUS.now,slow||(n?1.4:1));MUS.now=null}
   if(!n||MUS.now||!VOL.music||AC?.state!=='running'||!musicBus())return;let b;try{b=await piece(n)}catch{return}if(MUS.want!==n||MUS.now||!VOL.music)return;
-  const a=AC,t=a.currentTime+.03,g=a.createGain(),src=a.createBufferSource(),calmOne=n==='title'||n==='road',from=calmOne?MUS.at[n]||0:0;src.buffer=b;src.loop=true;src.loopStart=.3;src.loopEnd=.3+PIECE[n];
+  const a=AC,t=a.currentTime+.03,g=a.createGain(),src=a.createBufferSource(),calmOne=/^(title|road)/.test(n),from=calmOne?MUS.at[n]||0:0;src.buffer=b;src.loop=true;src.loopStart=.3;src.loopEnd=.3+PIECE[n];
   g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(1,t+(from?1.4:.25));src.connect(g);g.connect(MUS.bus);src.start(t,.5+from);MUS.now={n,src,g,t0:t,from}}
 /* which piece belongs to this moment */
-function score(){const v=$('#app').dataset.v;if(v==='map'||v==='deck')return music('road');if(v!=='battle')return music('title');if(!G||G.over)return;
-  if(duel)return music(duel.piece||=Math.random()<.5?'battle':'storm');music(FOES[G.foe]?.boss?'boss':[1,5,8].includes(G.foe)?'storm':'battle')}
+function score(){const v=$('#app').dataset.v;const act=S.hero?v==='map'?actN:actOf(Math.min(S.node,FOES.length-1)):0;if(v==='map'||v==='build'&&BD.camp)return music(['road','road2','road3'][act]);if(v==='scene')return music({act1:'title',act2:'road2',act3:'road3',end:'boss2'}[$('#scene').dataset.k]);if(v!=='battle')return music('title');if(!G||G.over)return;
+  if(duel)return music(duel.piece||=Math.random()<.5?'battle':'storm');const f=FOES[G.foe],a=actOf(G.foe);music(a===2?G.foe===27||G.foe===20?'boss3':'battle3':a===1?f.board==='board-heaven'?'boss2':f.boss?'boss':'battle2':f.boss?'boss':[1,5,8].includes(G.foe)?'storm':'battle')}
 /* browsers allow sound only after the first tap or key */
 function wake(){const a=context();if(!a)return;if(a.state==='running')playNow();else a.resume().then(()=>playNow()).catch(()=>{})}
 for(const e of['pointerdown','pointerup','keydown'])addEventListener(e,()=>{if(AC?.state!=='running')wake()},true);

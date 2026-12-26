@@ -2,16 +2,17 @@
 
 ### Download for [Windows](https://github.com/ahaemmig/Wyrmgrave/releases/latest/download/Wyrmgrave-Setup.exe) or [Mac](https://github.com/ahaemmig/Wyrmgrave/releases/latest/download/Wyrmgrave-Mac.dmg), or [play the campaign in your browser](https://ahaemmig.github.io/Wyrmgrave/)
 
-A dark medieval fantasy card game for the browser. Fight your way through a campaign of ten battles, or duel another player over your network.
+A dark medieval fantasy card game for the browser. Fight your way through a campaign in three acts, from the goblins on the old road to the seven sins in hell, or duel another player over your network.
 
 ![A duel in Wyrmgrave](docs/duel.webp)
 
-- 5 heroes and 82 cards to collect, from goblins and slimes to krakens and dragons
-- Campaign with bosses, relics and card rewards
+- 5 heroes and 161 cards to collect: goblins, slimes, dragons, undead, dwarves, elves, ice creatures, angels and demons
+- Campaign in three acts with 28 fights, bosses, relics and a story
+- Every foe unlocks new cards for your campaign deck, and the fights get harder the further you go
 - Fuse two or three copies of a card into a stronger one
 - Duels for two players with open games, rematches and reconnecting
 - Deck builder for duels, with test battles and card suggestions from the computer
-- Original soundtrack: menus, travel, two battle themes and a boss theme
+- Original soundtrack with 11 pieces, different for each act
 
 ## Install it on Windows
 
@@ -52,7 +53,7 @@ Then open http://localhost:3000. To use another port: `npm start -- 3001`. Every
 
 To try a duel alone, open http://localhost:3000 in two browser tabs.
 
-**Decks:** play a ready-made deck, or choose **Build a deck** and pick from all 82 cards. A deck holds 18 to 30 cards, up to three copies of each, every legendary card once and four of them at most. **Test this deck** lets the computer fight 1000 battles with it, **Suggest swaps** looks for better cards. Whoever opens a game decides whether own decks and campaign decks are allowed.
+**Decks:** play a ready-made deck, or choose **Build a deck** and pick from 148 cards (boss cards exist only in the campaign). A deck holds 18 to 30 cards, up to three copies of each, every legendary card once and four of them at most. **Test this deck** lets the computer fight 1000 battles with it, **Suggest swaps** looks for better cards. Whoever opens a game decides whether own decks and campaign decks are allowed.
 
 **Others cannot connect?** The firewall usually blocks it. On Windows, allow Wyrmgrave (or Node.js) on private networks when Windows asks. Guest networks often keep devices apart, so use the normal one.
 
@@ -64,6 +65,8 @@ GitHub builds them for Windows and Mac after every change to the game and puts t
 
 ## Good to know
 
+- When a deck is empty, the cards that were used are shuffled back in. Nobody runs out of cards.
+- A campaign that was started before version 2 goes on in Act II, and the cards of the foes you have beaten are added to your collection.
 - A turn lasts 100 seconds. A player who loses the connection has 60 seconds to come back. Change this with the variables `TURN_SECONDS` and `AWAY_SECONDS`.
 - The rules of a duel run on the server. A browser never receives the other player's hand.
 - The campaign is saved where you play it. The app and each browser address keep their own progress.
@@ -80,7 +83,7 @@ GitHub builds them for Windows and Mac after every change to the game and puts t
 | `public/js/music.js` | Which music plays when, and the volume menu |
 | `public/js/ui.js` | Screens, controls and animations |
 | `public/js/duel.js` | Duel lobby and connection |
-| `public/music/` | The five pieces of music |
+| `public/music/` | The eleven pieces of music |
 | `public/art/` | Card pictures, named after the card's id |
 | `server.js` | Web server and list of open games |
 | `server/duels.js` | One running duel |
