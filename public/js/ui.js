@@ -51,8 +51,7 @@ function cardHTML(id,x){const c=C[id],T=cardText(id),n=T.join(' ').length;
 const KEY='wyrmgrave-1';
 let S={hero:null,node:0,deck:[],spare:[],relics:[],snd:true,done:false,battle:null,loot:null};
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch{}};
-const show=id=>{document.querySelectorAll('.view').forEach(v=>v.classList.toggle('on',v.id===id));$('#app').dataset.v=id};
-function sndIcons(){document.querySelectorAll('.snd').forEach(b=>{b.innerHTML=S.snd?IC.sound:IC.mute;b.classList.toggle('off',!S.snd);b.setAttribute('aria-label',S.snd?'Turn sound off':'Turn sound on')})}
+const show=id=>{document.querySelectorAll('.view').forEach(v=>v.classList.toggle('on',v.id===id));$('#app').dataset.v=id;closeVol();score()};
 function dialog(html){const o=$('#ov');o.innerHTML=`<div class="box panel">${html}</div>`;o.classList.add('on');o.scrollTop=0;const b=o.querySelector('button');b&&b.focus({preventScroll:true});return o}
 const closeDlg=()=>$('#ov').classList.remove('on');
 
@@ -63,7 +62,6 @@ $('#hs').onclick=e=>{const b=e.target.closest('[data-h]');if(!b)return;sfx.horn(
 $('#hback').onclick=goTitle;$('#mhome').innerHTML=IC.home;$('#bmenu').innerHTML=IC.menu;$('#mhome').onclick=goTitle;
 $('#bgo').onclick=()=>{sfx.click();if(!S.hero)goHeroes();else if(S.battle)resume();else goMap()};
 $('#bnew').onclick=()=>{dialog('<h2>Start over?</h2><p>Your current campaign, deck and relics will be replaced.</p><div class="rowb"><button class="btn" id="y">Start new campaign</button><button class="btn alt" id="n">Keep playing</button></div>');$('#y').onclick=()=>{closeDlg();goHeroes()};$('#n').onclick=closeDlg};
-document.querySelectorAll('.snd').forEach(b=>b.onclick=()=>{S.snd=!S.snd;sndIcons();save();sfx.click()});
 $('#bhow').onclick=howTo;
 function howTo(){dialog(`<h2>How to play</h2><div class="how"><div>${IC.gem}<p>Each turn you gain a mana crystal, up to ten, and draw a card. The number in a card’s top left corner is its cost.</p></div><div>${IC.sword}<p>Drag a card onto the board, or tap it and tap the board. Creatures wait one turn, then drag them onto an enemy to attack. Left number: attack. Right number: defense.</p></div><div>${IC.heart}<p>Bring the enemy hero to zero health. Win a battle to choose a new card. Beat a boss to choose a relic as well.</p></div><div>${IC.fuse}<p>Fuse copies of a card in your deck: two make a stronger ★★ card, three make a ★★★ card with an extra trait. In battle, drag a creature onto its twin to fuse them on the spot.</p></div><div>${IC.shield}<div class="k">${Object.keys(KW).filter(kwLive).map(k=>`<span><b>${KW[k][0]}</b> ${KW[k][1]}</span>`).join('')}</div></div></div><button class="btn" id="n">Got it</button>`);$('#n').onclick=closeDlg}
 
@@ -280,7 +278,7 @@ const FX={
   async power(s,w){const e=s?heroEl(1):$('#pow');sfx.click();e.animate([{transform:'none'},{transform:'scale(1.22)',filter:'brightness(1.7)'},{transform:'none'}],{duration:320});if(s)hint(`${foeInfo().n} uses ${w.n}.`);await sleep(220)},
   async turn(s){render();sfx.turn();if(s===0)await banner('Your turn',850);else hint(`${foeInfo().n} is thinking.`)},
   async phase(p){say(p.line,3200);sfx.roar();const h=mid(heroEl(1));flash(h.x,h.y,'#ff4a2a',320,700);ring(h.x,h.y,'#ff6a36',innerWidth*.6,900,18);burst(h.x,h.y,'rage',60,1.6);shake(18);await sleep(900)},
-  async over(r){render();const s=r==='win'?1:0,e=heroEl(s),p=mid(e);sfx.heavy();for(let i=0;i<4;i++){burst(p.x+R(-40,40),p.y+R(-40,40),i%2?'fire':'dust',26,1.3);jolt(e,14);shake(14);sfx.hit();await sleep(190)}flash(p.x,p.y,'#ffcf7a',420,700);ring(p.x,p.y,'#ffcf7a',500,900,20);e.animate([{transform:'none',opacity:1},{transform:'scale(1.3) rotate(8deg)',opacity:0,filter:'brightness(3)'}],{duration:460,fill:'forwards'});await sleep(620)},
+  async over(r){render();music(null,.5);const s=r==='win'?1:0,e=heroEl(s),p=mid(e);sfx.heavy();for(let i=0;i<4;i++){burst(p.x+R(-40,40),p.y+R(-40,40),i%2?'fire':'dust',26,1.3);jolt(e,14);shake(14);sfx.hit();await sleep(190)}flash(p.x,p.y,'#ffcf7a',420,700);ring(p.x,p.y,'#ffcf7a',500,900,20);e.animate([{transform:'none',opacity:1},{transform:'scale(1.3) rotate(8deg)',opacity:0,filter:'brightness(3)'}],{duration:460,fill:'forwards'});await sleep(620)},
   /* the attack itself: wind up, strike in the creature's own style, recoil */
   async attack(x,t,strike){const e=toks.get(x.u);if(!e){await strike();return}const k=C[x.id].fx,a=mid(e),b=at(t),dx=b.x-a.x,dy=b.y-a.y,d=Math.hypot(dx,dy)||1,ux=dx/d,uy=dy/d;e.style.zIndex=30;const go=(f,o)=>e.animate(f,{fill:'forwards',...o});
     const ranged={bolt:'arcane',fireball:'fire',fire:'fire',frost:'frost'}[k];
@@ -335,7 +333,7 @@ async function endTurn(){if(busy||!G||G.over||G.act!==0)return;if(duel){sfx.clic
   if(!on(id))return;busy=false;if(G.over)return finish();S.battle=G;save();render()}
 function leave(){if(G)G.over='left';runId++;busy=false;sel=null;S.battle=null;save();goMap()}
 $('#bmenu').onclick=()=>{if(duel)return duelMenu();dialog('<h2>Paused</h2><div class="rowb"><button class="btn" id="n">Keep fighting</button><button class="btn alt" id="h">How to play</button><button class="btn alt" id="y">Give up battle</button></div>');$('#n').onclick=closeDlg;$('#h').onclick=howTo;$('#y').onclick=()=>{closeDlg();leave()}};
-function finish(){const i=G.foe,f=FOES[i],won=G.over==='win';runId++;busy=true;S.battle=null;
+function finish(){const i=G.foe,f=FOES[i],won=G.over==='win';setTimeout(()=>{if(!MUS.want)music(won?'road':'title')},won?1800:2600);runId++;busy=true;S.battle=null;
   if(!won){save();sfx.lose();const o=dialog(`<h2>You have fallen</h2><p>${f.n} holds ${f.place}. Your cards and relics are safe. Try again, or change your deck first.</p><div class="rowb"><button class="btn" id="y">Fight again</button><button class="btn alt" id="n">Back to map</button></div>`);$('#y').onclick=()=>startBattle(i);$('#n').onclick=()=>{closeDlg();goMap()};return}
   sfx.win();if(i===S.node&&!S.done){S.node++;S.loot={foe:i,cards:spoils(i,[...S.deck,...S.spare]),relics:f.boss&&i<9?shuffle(Object.keys(RELIC).filter(r=>!S.relics.includes(r))).slice(0,3):[]};if(i===9)S.done=true}else if(i<S.node||S.done)S.loot={foe:i,again:1,cards:spoils(i,[...S.deck,...S.spare]).slice(0,2),relics:[]};save();
   if(S.loot)lootStep();else{dialog(`<h2>Victory</h2><p>${f.n} is beaten again.</p><button class="btn" id="n">Back to map</button>`);$('#n').onclick=()=>{closeDlg();goMap()}}}
@@ -350,9 +348,9 @@ function lootStep(){const l=S.loot,f=FOES[l.foe];
 /* ---------- START ---------- */
 const facs=()=>[...new Set(Object.keys(C).filter(live).map(i=>C[i].f))];
 async function boot(d){if(d&&d.hero)S={...S,...d};else try{const j=JSON.parse(localStorage.getItem(KEY)||'null');if(j&&(!j.hero||HERO[j.hero]))S={...S,...j}}catch{}
-  layout();sndIcons();const L=[...Object.keys(C).filter(i=>!C[i].rk&&live(i)),...Object.values(HERO).filter(h=>!h.set||LIVE[h.set]).map(h=>h.art),...FOES.map(foeArt),...facs().map(f=>'frame-'+f),'tok-hero','tok-foe','tok-guard',...facs().filter(f=>f!=='spell').map(f=>'tok-'+f),'back','key','map','board'];const u=[...new Set(L)];let n=0;
+  if(!volKept&&S.snd===false)VOL.music=VOL.fx=0;layout();sndIcons();const L=[...Object.keys(C).filter(i=>!C[i].rk&&live(i)),...Object.values(HERO).filter(h=>!h.set||LIVE[h.set]).map(h=>h.art),...FOES.map(foeArt),...facs().map(f=>'frame-'+f),'tok-hero','tok-foe','tok-guard',...facs().filter(f=>f!=='spell').map(f=>'tok-'+f),'back','key','map','board'];const u=[...new Set(L)];let n=0;
   await Promise.race([Promise.all(u.map(i=>new Promise(r=>{const m=new Image();m.onload=m.onerror=()=>{$('#load i').style.setProperty('--p',(++n/u.length*100)+'%');r()};m.src=`art/${i}.webp`}))),new Promise(r=>setTimeout(r,12000))]);
-  goTitle();$('#load').style.opacity=0;$('#load').style.pointerEvents='none';setTimeout(()=>$('#load').remove(),450);
+  goTitle();if(window.desktop||navigator.userActivation?.hasBeenActive)wake();$('#load').style.opacity=0;$('#load').style.pointerEvents='none';setTimeout(()=>$('#load').remove(),450);
   if(!calm)setInterval(()=>{if(document.hidden)return;const v=$('#app').dataset.v;if(v==='title'||v==='battle')add({x:R(0,innerWidth),y:innerHeight+10,vx:R(-20,40),vy:R(-120,-50),drag:.05,max:R(4,8),size:R(5,13),a:.8,sp:glowSprite(EL.fire[Math.random()*3|0]),add:1})},v0())}
 const v0=()=>innerWidth<600?420:240;
 boot();

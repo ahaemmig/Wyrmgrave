@@ -1,5 +1,5 @@
 /* ---------- DUELS: play against another person through the server this page came from ---------- */
-const DL={on:false,up:false,rooms:[],urls:[],hero:'knight',own:false,mine:false,near:[],guest:'',then:null,hop:false,lost:0,run:{},queue:[]};
+const DL={on:false,up:false,rooms:[],urls:[],hero:'knight',rule:1,pick:'ready',near:[],guest:'',then:null,hop:false,lost:0,run:{},queue:[]};
 const TALK=['Well played!','Prepare to lose.','Oops.','Take your time…'];
 const safe=t=>String(t).replace(/[&<>"']/g,c=>`&#${c.charCodeAt(0)};`);
 const NAMEKEY='wyrmgrave-name';
@@ -22,25 +22,34 @@ $('#bduel').onclick=async()=>{sfx.horn();if(DESK){const e=await DESK.host();if(e
 $('#lback').onclick=async()=>{DL.on=false;if(DL.code)await post('leave');DL.stop?.abort();DL.code=null;DL.up=false;DL.guest='';DL.rooms=[];DL.near=[];goTitle();DESK?.stop()};
 function goLobby(){duel=null;G=null;note('');show('duel');try{$('#lname').value||=localStorage.getItem(NAMEKEY)||''}catch{}if(S.hero&&!DL.on)DL.hero=S.hero;drawLobby();if(!DL.on){DL.on=true;connect()}}
 $('#lname').onchange=()=>{try{localStorage.setItem(NAMEKEY,$('#lname').value.trim())}catch{}post('name',{name:myName()})};
-function drawLobby(){const h=HERO[DL.hero],hasDeck=S.hero&&okDeck(S.deck);if(!hasDeck)DL.mine=false;
+const RULE=['Ready-made decks only','Own decks','Own and campaign decks'];
+const RULETXT=['Both players use the ready-made decks, which are equally strong.','Everyone may build a deck from all cards. A good own deck beats a ready-made one.','Campaign decks may hold fused cards, so they can be a lot stronger than the others.'];
+const roomRule=r=>r.rule??(r.own?2:0);
+/* the chosen deck: null for the ready-made one */
+const picked=()=>DL.pick==='camp'?S.deck:DL.pick==='ready'?null:DECKS.find(d=>d.id===DL.pick)?.cards||null;
+const needs=()=>{const d=picked();return d?deckTier(d):0};
+function drawLobby(){const h=HERO[DL.hero],hasDeck=S.hero&&okDeck(S.deck),mine=DECKS.filter(d=>d.hero===DL.hero);if(DL.pick==='camp'?!hasDeck:DL.pick!=='ready'&&!mine.some(d=>d.id===DL.pick&&okOwn(d.cards)))DL.pick='ready';DL.rule=Math.max(DL.rule,needs());
   $('#lheroes').innerHTML=Object.entries(HERO).map(([k,x])=>`<button data-h="${k}" aria-pressed="${k===DL.hero}" aria-label="${x.n}" style="${pic(x.art,1)};background-size:170%"></button>`).join('');
   $('#labout').innerHTML=`<b>${h.n}, ${h.t}</b>${h.about} <span style="color:var(--gold)">${h.pow.n}: ${h.pow.txt}</span>`;
-  $('#ldeck').innerHTML=`<button data-m="0" aria-pressed="${!DL.mine}">Ready-made deck</button><button data-m="1" aria-pressed="${DL.mine}" ${hasDeck?'':'disabled'}>${hasDeck?`My campaign deck (${S.deck.length} cards)`:'My campaign deck (start a campaign first)'}</button>`;
-  if(DL.mine)$('#lown').checked=true;
+  const opt=(k,t,sub,off)=>`<button data-m="${k}" aria-pressed="${DL.pick===k}" ${off?'disabled':''}>${t}<small>${sub}</small></button>`;
+  $('#ldeck').innerHTML=opt('ready','Ready-made deck',`${deckOf(DUEL[DL.hero]).length} cards`)+mine.map(d=>okOwn(d.cards)?opt(d.id,safe(d.name),`${d.cards.length} cards`):`<button data-e="${d.id}">${safe(d.name)}<small>Not finished: ${d.cards.length} of ${DECKMIN} cards</small></button>`).join('')+(hasDeck?opt('camp','Campaign deck',`${HERO[S.hero].n}, ${S.deck.length} cards`):'')+`<button data-new="1" class="new">Build a deck<small>From all ${CARDS.length} cards</small></button>`;
+  $('#ledit').hidden=DL.pick==='ready'||DL.pick==='camp';
+  $('#lrule').innerHTML=RULE.map((t,i)=>`<button data-r="${i}" aria-pressed="${DL.rule===i}">${t}</button>`).join('');$('#lruletxt').textContent=RULETXT[DL.rule];
   const all=[...DL.rooms,...DL.near.filter(r=>r.url!==DL.guest)];
-  $('#lrooms').innerHTML=!DL.up?'<p>Connecting to the server.</p>':all.length?all.map(r=>`<div class="rm"><i style="${pic(HERO[r.hero].art,1)};background-size:170%"></i><div><b>${safe(r.name)}</b><span>${HERO[r.hero].n}. ${r.own?'Campaign decks allowed':'Ready-made decks only'}</span></div><button class="btn" data-j="${r.code}" data-own="${r.own?1:''}" data-u="${safe(r.url||'')}">Join</button></div>`).join(''):'<p>Nobody is waiting right now. Open a game yourself.</p>';
+  $('#lrooms').innerHTML=!DL.up?'<p>Connecting to the server.</p>':all.length?all.map(r=>`<div class="rm"><i style="${pic(HERO[r.hero].art,1)};background-size:170%"></i><div><b>${safe(r.name)}</b><span>${HERO[r.hero].n}. ${['Ready-made decks only','Own decks allowed','Own and campaign decks allowed'][roomRule(r)]}</span></div><button class="btn" data-j="${r.code}" data-r="${roomRule(r)}" data-u="${safe(r.url||'')}">Join</button></div>`).join(''):'<p>Nobody is waiting right now. Open a game yourself.</p>';
   const u=DL.urls.length?DL.urls:[location.origin];$('#laddr').innerHTML=u.map(x=>`<code>${safe(x)}</code>`).join('');if(DESK){$('#lhome').hidden=!DL.guest;$('#lopen').textContent=DL.guest?'Open a game there':'Open a game'}}
 /* desktop app: talk to another player's server, or to the own one again; then() runs once connected */
 async function visit(url,then){const e=await DESK.use(url);if(e){$('#lerr').textContent=e;return false}DL.guest=url||'';DL.rooms=[];DL.up=false;DL.then=then||null;DL.hop=true;DL.stop?.abort();drawLobby();return true}
 $('#lfind').onsubmit=async e=>{e.preventDefault();$('#lerr').textContent='';const v=$('#lto').value.trim();if(!v)return;const b=e.submitter;if(b)b.disabled=true;const u=await DESK.check(v);if(b)b.disabled=false;if(u.error){$('#lerr').textContent=u.error;return}visit(u.url)};
 $('#lhome').onclick=()=>{$('#lto').value='';visit(null)};
 $('#lheroes').onclick=e=>{const b=e.target.closest('[data-h]');if(b){DL.hero=b.dataset.h;sfx.click();drawLobby()}};
-$('#ldeck').onclick=e=>{const b=e.target.closest('[data-m]');if(b&&!b.disabled){DL.mine=b.dataset.m==='1';sfx.click();drawLobby()}};
-$('#lown').onchange=e=>{if(!e.target.checked&&DL.mine){DL.mine=false;drawLobby()}};
-$('#lshow').onclick=()=>{const L=DL.mine?S.deck:deckOf(DUEL[DL.hero]);dialog(`<h2>${DL.mine?'My campaign deck':HERO[DL.hero].n}</h2><p>${L.length} cards</p><div class="grid" style="width:100%">${[...new Set(L)].sort(order).map(i=>{const n=L.filter(x=>x===i).length;return`<div style="position:relative">${cardHTML(i)}${n>1?`<span class="n">×${n}</span>`:''}</div>`}).join('')}</div><button class="btn" id="n">Close</button>`);const w=innerWidth<560?(innerWidth-32-36-24)/3:150;$('#ov .grid').style.setProperty('--gw',w+'px');$('#ov').querySelectorAll('.card').forEach(c=>c.style.setProperty('--w',w+'px'));$('#n').onclick=closeDlg};
-const myDeck=()=>DL.mine?{deck:S.deck}:{};
-$('#lopen').onclick=()=>{$('#lerr').textContent='';sfx.click();post('create',{hero:DL.hero,own:$('#lown').checked,...myDeck()})};
-$('#lrooms').onclick=e=>{const b=e.target.closest('[data-j]');if(!b)return;$('#lerr').textContent='';sfx.horn();if(DL.mine&&!b.dataset.own){$('#lerr').textContent='This game allows ready-made decks only. Switch your deck and join again.';return}const go=()=>post('join',{code:b.dataset.j,hero:DL.hero,...myDeck()});if(DESK&&b.dataset.u)visit(b.dataset.u,go);else go()};
+$('#ldeck').onclick=e=>{const b=e.target.closest('button');if(!b||b.disabled)return;sfx.click();if(b.dataset.new)return newDeck(DL.hero);if(b.dataset.e)return goBuild(b.dataset.e);DL.pick=b.dataset.m;drawLobby()};
+$('#lrule').onclick=e=>{const b=e.target.closest('[data-r]');if(!b)return;DL.rule=+b.dataset.r;if(needs()>DL.rule)DL.pick='ready';sfx.click();drawLobby()};
+$('#ledit').onclick=()=>{sfx.click();goBuild(DL.pick)};
+$('#lshow').onclick=()=>{const L=picked()||deckOf(DUEL[DL.hero]);dialog(`<h2>${DL.pick==='ready'?HERO[DL.hero].n:DL.pick==='camp'?'My campaign deck':safe(DECKS.find(d=>d.id===DL.pick).name)}</h2><p>${L.length} cards</p><div class="grid" style="width:100%">${[...new Set(L)].sort(order).map(i=>{const n=L.filter(x=>x===i).length;return`<div style="position:relative">${cardHTML(i)}${n>1?`<span class="n">×${n}</span>`:''}</div>`}).join('')}</div><button class="btn" id="n">Close</button>`);const w=innerWidth<560?(innerWidth-32-36-24)/3:150;$('#ov .grid').style.setProperty('--gw',w+'px');$('#ov').querySelectorAll('.card').forEach(c=>c.style.setProperty('--w',w+'px'));$('#n').onclick=closeDlg};
+const myDeck=()=>{const d=picked();return d?{deck:d}:{}};
+$('#lopen').onclick=()=>{$('#lerr').textContent='';sfx.click();post('create',{hero:DL.hero,rule:DL.rule,own:DL.rule>1,...myDeck()})};
+$('#lrooms').onclick=e=>{const b=e.target.closest('[data-j]');if(!b)return;$('#lerr').textContent='';sfx.horn();if(needs()>+b.dataset.r){$('#lerr').textContent=+b.dataset.r?'This game does not allow campaign decks. Choose another deck and join again.':'This game allows ready-made decks only. Choose that deck and join again.';return}const go=()=>post('join',{code:b.dataset.j,hero:DL.hero,...myDeck()});if(DESK&&b.dataset.u)visit(b.dataset.u,go);else go()};
 
 /* ---------- the line to the server ---------- */
 async function connect(){while(DL.on){const stop=DL.stop=new AbortController();try{
@@ -76,7 +85,7 @@ async function pump(){const run=DL.run;if(run.busy)return;run.busy=true;
     if(DL.run!==run||!duel)return;G=m.view;tick(m);if(m.done){render();await FX.over(G.over)}
     busy=m.phase!=='play'||DL.queue.length>0;render();if(m.phase==='hand')hint(`Waiting for ${m.foe}.`);if(m.phase==='over'){duelEnd(m.why);break}}
   run.busy=false}
-function duelEnd(why){note('');const r=G.over,f=safe(duel.foe);busy=true;r==='win'?sfx.win():sfx.lose();
+function duelEnd(why){note('');setTimeout(()=>{if(!MUS.want)music('title')},2200);const r=G.over,f=safe(duel.foe);busy=true;r==='win'?sfx.win():sfx.lose();
   dialog(`<h2>${r==='win'?'Victory':r==='draw'?'Both heroes fall':'You have fallen'}</h2><p>${r==='win'?why==='quit'?`${f} gave up.`:why==='away'?`${f} did not come back in time.`:`You defeated ${f}.`:r==='draw'?`Neither you nor ${f} is left standing.`:why==='away'?'You were away too long.':`${f} wins this duel.`}</p><p id="wait">${DL.gone?`${f} has left.`:DL.wants?`${f} wants to play again.`:''}</p><div class="rowb"><button class="btn" id="again" ${DL.gone?'disabled':''}>Play again</button><button class="btn alt" id="n">Leave</button></div>`);
   $('#again').onclick=()=>{$('#again').disabled=true;$('#wait').textContent=`Waiting for ${duel.foe}.`;post('again')};$('#n').onclick=quitDuel}
 async function quitDuel(){const left=post('leave');closeDlg();runId++;busy=false;sel=null;DL.run={};DL.queue=[];$('#btalk').hidden=true;$('#clock').textContent='';document.querySelector('.talk')?.remove();try{sessionStorage.removeItem('wyrmgrave-duel')}catch{}goLobby();if(DESK&&DL.guest){await left;visit(null)}}

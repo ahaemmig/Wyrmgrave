@@ -10,6 +10,8 @@ A dark medieval fantasy card game for the browser. Fight your way through a camp
 - Campaign with bosses, relics and card rewards
 - Fuse two or three copies of a card into a stronger one
 - Duels for two players with open games, rematches and reconnecting
+- Deck builder for duels, with test battles and card suggestions from the computer
+- Original soundtrack: menus, travel, two battle themes and a boss theme
 
 ## Install it on Windows
 
@@ -41,6 +43,8 @@ Then open http://localhost:3000. To use another port: `npm start -- 3001`. Every
 
 To try a duel alone, open http://localhost:3000 in two browser tabs.
 
+**Decks:** play a ready-made deck, or choose **Build a deck** and pick from all 82 cards. A deck holds 18 to 30 cards, up to three copies of each, every legendary card once and four of them at most. **Test this deck** lets the computer fight 1000 battles with it, **Suggest swaps** looks for better cards. Whoever opens a game decides whether own decks and campaign decks are allowed.
+
 **Others cannot connect?** The firewall usually blocks it. On Windows, allow Wyrmgrave (or Node.js) on private networks when Windows asks. Guest networks often keep devices apart, so use the normal one.
 
 **Over the internet:** run it on a server or a hosting service that runs Node.js, with the start command `npm start`. The server reads its port from the `PORT` variable. Run only one instance, because open games are kept in memory. GitHub Pages can only show the campaign: it cannot run the server, so the duel button stays hidden there.
@@ -62,8 +66,12 @@ GitHub builds it after every change to the game and puts it on the [releases pag
 | --- | --- |
 | `public/js/rules.js` | Cards, heroes, campaign, rules and the computer opponent |
 | `public/js/fx.js` | Particle effects and sound |
+| `public/js/build.js` | Deck builder |
+| `public/js/coach.js` | Test battles and card suggestions |
+| `public/js/music.js` | Which music plays when, and the volume menu |
 | `public/js/ui.js` | Screens, controls and animations |
 | `public/js/duel.js` | Duel lobby and connection |
+| `public/music/` | The five pieces of music |
 | `public/art/` | Card pictures, named after the card's id |
 | `server.js` | Web server and list of open games |
 | `server/duels.js` | One running duel |
@@ -74,4 +82,4 @@ To change a card, edit its line at the top of `public/js/rules.js`: `c` is the c
 
 ## Credits
 
-Card art was made with AI image generators (Seedream, Z Image and Google Gemini). Fonts: Alegreya Sans and Grenze Gotisch, both under the SIL Open Font License, see `public/fonts/`.
+Card art was made with AI image generators (Seedream, Z Image and Google Gemini). Fonts: Alegreya Sans and Grenze Gotisch, both under the SIL Open Font License, see `public/fonts/`. The music was composed for this game and is played by the FluidR3 GM sound font by Frank Wen (MIT License).

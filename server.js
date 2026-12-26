@@ -4,34 +4,36 @@ const http = require('http');
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
-const { HERO, DUEL, okDeck, deckOf } = require('./public/js/rules.js');
+const { HERO, DUEL, deckTier, deckOf } = require('./public/js/rules.js');
 const { Duel } = require('./server/duels.js');
 const lan = require('./server/lan.js');
 
 const WISH = +process.env.PORT || 3000;              // the port to use when none is given
 let PORT = WISH;
 const ROOT = path.join(__dirname, 'public');
-const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.webp': 'image/webp', '.woff2': 'font/woff2', '.txt': 'text/plain; charset=utf-8' };
+const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.webp': 'image/webp', '.woff2': 'font/woff2', '.mp3': 'audio/mpeg', '.txt': 'text/plain; charset=utf-8' };
 const EMOTES = 4;
 
 const players = new Map();   // token -> { token, name, res, room }
-const rooms = new Map();     // code  -> { code, own, seats: [{ player, hero, deck }], duel, again }
+const rooms = new Map();     // code  -> { code, rule, seats: [{ player, hero, deck }], duel, again }
 
 const send = (p, m) => { if (p?.res && !p.res.writableEnded) p.res.write(JSON.stringify(m) + '\n'); };
 const clean = s => String(s ?? '').replace(/[\u0000-\u001f<>&"'`]/g, '').trim().slice(0, 16) || 'Stranger';
 const addresses = () => Object.values(os.networkInterfaces()).flat().filter(a => a && a.family === 'IPv4' && !a.internal).map(a => `http://${a.address}:${PORT}`);
 
 /* ---------- lobby ---------- */
-const list = () => [...rooms.values()].filter(r => r.seats.length === 1 && !r.closed).map(r => ({ code: r.code, own: r.own, name: r.seats[0].player.name, hero: r.seats[0].hero }));
+const list = () => [...rooms.values()].filter(r => r.seats.length === 1 && !r.closed).map(r => ({ code: r.code, rule: r.rule, own: r.rule > 1, name: r.seats[0].player.name, hero: r.seats[0].hero }));
 const lobby = p => send(p, { type: 'lobby', rooms: list(), urls: addresses() });
 const lobbyAll = () => { for (const p of players.values()) if (!p.room?.duel) lobby(p); };
 function code() { let c; do c = Array.from({ length: 4 }, () => 'ABCDEFGHJKLMNPQRSTUVWXYZ'[Math.random() * 24 | 0]).join(''); while (rooms.has(c)); return c; }
 
-function seat(p, m, own) {
+/* rule: 0 ready-made decks only, 1 own decks, 2 campaign decks as well */
+function seat(p, m, rule) {
   if (!Object.hasOwn(HERO, m.hero)) return { error: 'Choose a hero first.' };
   if (!m.deck) return { player: p, hero: m.hero, deck: deckOf(DUEL[m.hero]) };
-  if (!own) return { error: 'This game allows ready-made decks only.' };
-  if (!okDeck(m.deck)) return { error: 'This deck is not allowed. It needs 18 to 30 cards and at most three copies of a card.' };
+  const tier = deckTier(m.deck);
+  if (!tier) return { error: 'This deck is not allowed. It needs 18 to 30 cards and at most three copies of a card.' };
+  if (tier > rule) return { error: rule ? 'This game does not allow campaign decks.' : 'This game allows ready-made decks only.' };
   return { player: p, hero: m.hero, deck: m.deck };
 }
 function leave(p, why) {
@@ -51,14 +53,14 @@ const ACTIONS = {
   name(p, m) { p.name = clean(m.name); lobbyAll(); },
   create(p, m) {
     if (p.room) leave(p);
-    const s = seat(p, m, !!m.own); if (s.error) return send(p, { type: 'error', text: s.error });
-    const r = { code: code(), own: !!m.own, seats: [s], duel: null, again: [false, false] };
+    const rule = [0, 1, 2].includes(m.rule) ? m.rule : m.own ? 2 : 0, s = seat(p, m, rule); if (s.error) return send(p, { type: 'error', text: s.error });
+    const r = { code: code(), rule, seats: [s], duel: null, again: [false, false] };
     rooms.set(r.code, r); p.room = r; send(p, { type: 'waiting', code: r.code, urls: addresses() }); lobbyAll();
   },
   join(p, m) {
     const r = rooms.get(String(m.code || '').toUpperCase());
     if (!r || r.closed || r.seats.length !== 1 || r.seats[0].player === p) return send(p, { type: 'error', text: 'This game is no longer open.' });
-    const s = seat(p, m, r.own); if (s.error) return send(p, { type: 'error', text: s.error });
+    const s = seat(p, m, r.rule); if (s.error) return send(p, { type: 'error', text: s.error });
     if (p.room) leave(p);
     r.seats.push(s); p.room = r; start(r); lobbyAll();
   },
@@ -130,7 +132,7 @@ const server = http.createServer(async (req, res) => {
     fs.stat(file, (err, st) => {
       if (err || !st.isFile()) return reply(res, 404, { error: 'not found' });
       const ext = path.extname(file);
-      res.writeHead(200, { 'Content-Type': TYPES[ext] || 'application/octet-stream', 'Content-Length': st.size, 'Cache-Control': ext === '.webp' || ext === '.woff2' ? 'public, max-age=86400' : 'no-cache' });
+      res.writeHead(200, { 'Content-Type': TYPES[ext] || 'application/octet-stream', 'Content-Length': st.size, 'Cache-Control': ext === '.webp' || ext === '.woff2' || ext === '.mp3' ? 'public, max-age=86400' : 'no-cache' });
       if (req.method === 'HEAD') return res.end();
       fs.createReadStream(file).pipe(res);
     });

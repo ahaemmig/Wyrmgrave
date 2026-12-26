@@ -145,7 +145,7 @@ const HERO={
     pow:{n:'Goad',c:2,tg:'allyUnit',on:[{o:'buff',a:1,h:1,to:'t'}],txt:'Give a friendly creature +1 attack and +1 defense.'},
     deck:'sneak*2 slime*2 torch*2 acid*1 bogslime*2 rider*2 brute*1 shaman*1 raid*1 harpy*2 minotaur*2 champion*1 firebolt*1'},
   grave:{n:'Veyra',t:'The Gravecaller',art:'h_grave',set:'grave',hp:30,fac:'grave',about:'Her army never stays buried. Trade, bleed them, and raise it all again.',
-    pow:{n:'Exhume',c:2,on:[{o:'summon',id:'bones',n:1}],txt:'Summon a 1/1 Restless Bones with Undying.'},
+    pow:{n:'Exhume',c:3,on:[{o:'summon',id:'bones',n:1}],txt:'Summon a 1/1 Restless Bones with Undying.'},
     deck:'bones*2 ghoul*2 sneak*1 wraith*2 siphon*2 banshee*2 opengrave*1 boneknight*2 vampire*2 acid*1 firebolt*1 plague*1 lich*1'},
   storm:{n:'Kaelen',t:'The Stormcaller',art:'h_storm',set:'storm',hp:30,fac:'storm',about:'Every spell feeds the storm. Freeze them, soak them, strike twice.',
     pow:{n:'Static',c:2,on:[{o:'dmg',n:2,to:'split'}],txt:'Deal 2 damage split randomly among all enemies.'},
@@ -155,11 +155,24 @@ const DUEL={
   knight:'squire*2 spearman*2 shieldbearer*2 cleric*2 knight*2 lancer*2 captain*2 runegolem*1 minotaur*1 blackknight*1 paladin*1 whetstone*1 wardlight*1 firebolt*2 horn*1 axe*1 seraph*1',
   mage:'sparks*1 firebolt*2 frostbind*2 apprentice*2 shieldbearer*2 whelp*2 tome*1 battlemage*2 hail*1 ironslime*2 gel*1 meteor*2 runegolem*1 djinn*1 gorgon*1 frostdrake*1',
   binder:'sneak*2 slime*1 whetstone*1 torch*2 bogslime*2 rider*1 shaman*1 kegger*2 harpy*2 werewolf*2 minotaur*1 champion*2 axe*2 unicorn*1 gorgon*1 goblinking*1 treant*1',
-  grave:'bones*2 sneak*2 ghoul*2 acid*1 firebolt*1 frostbind*1 spearman*1 wraith*2 siphon*2 brute*1 cleric*1 banshee*1 opengrave*2 boneknight*1 axe*1 plague*1 lich*1 bonedragon*1',
-  storm:'wisp*2 sparks*1 eel*2 firebolt*2 siren*2 chainbolt*2 coral*2 tempest*2 riptide*1 thunderbird*2 tome*1 phoenix*1 stormgiant*2 maelstrom*1 kraken*1'};
+  grave:'bones*2 sneak*2 ghoul*2 firebolt*1 frostbind*2 spearman*1 wraith*2 siphon*2 brute*1 cleric*1 banshee*2 opengrave*1 boneknight*1 axe*1 plague*1 lich*1 bonedragon*1',
+  storm:'wisp*2 sparks*1 eel*2 firebolt*1 siren*1 chainbolt*2 riptide*2 tome*2 coral*2 tempest*2 thunderbird*2 djinn*1 phoenix*1 stormgiant*1 maelstrom*1 kraken*1'};
 const DECKMIN=18,DECKMAX=30;
 /* what a player may bring to a duel: real cards, right size, no more than three copies counting fused ones */
 function okDeck(d){if(!Array.isArray(d)||d.length<DECKMIN||d.length>DECKMAX)return false;const n={};for(const i of d){if(typeof i!=='string'||!Object.hasOwn(C,i)||C[i].tok||C[i].boss||!live(i))return false;n[base(i)]=(n[base(i)]||0)+rankOf(i);if(n[base(i)]>3)return false}return true}
+/* decks that players build for duels from all cards: no fused cards, three copies, each legendary once and four of them at most */
+const LEGMAX=4,copiesMax=id=>C[id].r===3?1:3,legends=d=>d.filter(i=>C[i].r===3).length;
+const CARDS=Object.keys(C).filter(i=>!C[i].tok&&!C[i].boss&&!C[i].rk&&live(i));
+const okOwn=d=>okDeck(d)&&d.every(i=>!C[i].rk&&d.filter(x=>x===i).length<=copiesMax(i))&&legends(d)<=LEGMAX;
+/* what a game has to allow for this deck: 1 own decks, 2 campaign decks as well, 0 not a deck */
+const deckTier=d=>okOwn(d)?1:okDeck(d)?2:0;
+/* very strong decks: examples for the deck builder and the opponents in its test battles */
+const STRONG={
+  knight:'squire*2 ghoul shieldbearer firebolt bogslime kegger knight*2 banshee*2 horn lancer gel battlemage captain*2 runegolem blackknight*2 stormgiant slimeking seraph kraken',
+  mage:'firebolt*2 heal whelp*2 kegger banshee*2 gel*2 coral hail champion meteor axe boneknight captain vampire frostdrake*2 dragonbreath slimeking seraph kraken',
+  binder:'slime*2 bones ghoul*2 bogslime*2 kegger*2 werewolf banshee*2 horn gel captain manticore*2 champion gorgon frostdrake griffin dragonbreath slimeking kraken',
+  grave:'bones*2 ghoul siphon*2 kegger*2 bogslime banshee*2 horn gel boneknight*2 vampire*2 manticore*2 stormgiant*2 dragonbreath lich slimeking bonedragon',
+  storm:'wisp*2 whetstone eel ghoul riptide*2 blessing kegger coral*2 banshee*2 thunderbird*2 djinn manticore axe stormgiant*2 frostdrake dragonbreath slimeking kraken'};
 const deckOf=s=>s.split(' ').flatMap(x=>{const[i,n]=x.split('*');return Array(+n||1).fill(i)});
 
 /* ---------- RELICS ---------- */
@@ -346,4 +359,4 @@ function spoils(foeIx,owned){const f=FOES[foeIx],all=Object.keys(C).filter(i=>!C
   const roll=L=>{const pool=L.filter(i=>!out.includes(i)&&cnt(i)<3),q=i=>w(C[i].r)*(cnt(i)?2.2:1);let t=pool.reduce((a,i)=>a+q(i),0)*Math.random();for(const i of pool)if((t-=q(i))<=0)return i;return pool[0]};
   const out=[];const mine=[...new Set(deckOf(f.deck).map(base))].filter(i=>!C[i].tok&&!C[i].boss&&(C[i].r>1||foeIx<3));out.push(roll(mine.length?mine:all)||roll(all));while(out.length<3)out.push(roll(all));return out}
 /* the duel server loads this same file */
-if(typeof module!=='undefined')module.exports={C,HERO,DUEL,FOES,SECOND,okDeck,newDuel,makeEngine,aiTurn,twins,shuffle,whose,deckOf,base,rankOf,findU,ready,attackable,nofx};
+if(typeof module!=='undefined')module.exports={C,live,KW,STRONG,CARDS,LEGMAX,copiesMax,legends,okOwn,deckTier,HERO,DUEL,FOES,SECOND,okDeck,newDuel,makeEngine,aiTurn,twins,shuffle,whose,deckOf,base,rankOf,findU,ready,attackable,nofx};
