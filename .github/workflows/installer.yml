@@ -1,4 +1,4 @@
-# Builds the Windows installer and puts it on the releases page
+# Builds the installers for Windows and Mac and puts them on the releases page
 name: Build the installer
 on:
   push:
@@ -11,20 +11,33 @@ concurrency:
   group: installer
   cancel-in-progress: true
 jobs:
-  windows:
-    runs-on: windows-latest
+  build:
+    name: ${{ matrix.name }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: Windows, os: windows-latest, script: installer, file: Wyrmgrave-Setup.exe }
+          - { name: Mac, os: macos-latest, script: "installer:mac", file: Wyrmgrave-Mac.dmg }
+    runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
         with:
           node-version: 24
       - run: npm ci
-      - run: npm run installer
+      - run: npm run ${{ matrix.script }}
+      - name: Check the Mac app
+        if: runner.os == 'macOS'
+        run: |
+          app="$(find dist -maxdepth 2 -name Wyrmgrave.app | head -1)"
+          codesign --verify --deep --strict "$app"
+          lipo -archs "$app/Contents/MacOS/Wyrmgrave"
       - name: Put it on the releases page
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           tag="v$(node -p "require('./package.json').version")"
-          gh release view "$tag" >/dev/null 2>&1 || gh release create "$tag" --target "$GITHUB_SHA" --title "Wyrmgrave $tag" --notes "Download Wyrmgrave-Setup.exe and open it."
-          gh release upload "$tag" dist/Wyrmgrave-Setup.exe --clobber
+          gh release view "$tag" >/dev/null 2>&1 || gh release create "$tag" --target "$GITHUB_SHA" --title "Wyrmgrave $tag" --notes "Windows: Wyrmgrave-Setup.exe. Mac: Wyrmgrave-Mac.dmg." || gh release view "$tag" >/dev/null
+          gh release upload "$tag" "dist/${{ matrix.file }}" --clobber

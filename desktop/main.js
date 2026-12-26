@@ -42,7 +42,7 @@ handle('host', async () => {
     target = own;
     lan.listen(list => win?.webContents.send('games', list));
     return null;
-  } catch (e) { return `Windows did not allow it (${e.code || e.message}).`; }
+  } catch (e) { return `This computer did not allow it (${e.code || e.message}).`; }
 });
 async function stop() { lan.deaf(); target = null; if (own) { own = null; await server.stop(); } }
 handle('stop', () => { if (server.busy()) { lan.deaf(); target = null; } else return stop(); });   // others may still be fighting on this server
@@ -62,6 +62,9 @@ handle('check', async text => {
 });
 handle('quit', () => app.quit());
 
+/* a Mac needs its menu for quitting, copying and pasting; elsewhere there is none */
+const MENU = process.platform === 'darwin' ? Menu.buildFromTemplate([{ role: 'appMenu' }, { role: 'editMenu' }, { label: 'View', submenu: [{ role: 'togglefullscreen' }] }, { role: 'windowMenu' }]) : null;
+
 function open() {
   win = new BrowserWindow({ width: 1280, height: 800, minWidth: 420, minHeight: 560, backgroundColor: '#170e0f', title: 'Wyrmgrave', icon: path.join(__dirname, 'icon.png'), autoHideMenuBar: true, show: false,
     webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, nodeIntegration: false, sandbox: true, spellcheck: false, autoplayPolicy: 'no-user-gesture-required' } });
@@ -72,7 +75,7 @@ function open() {
   win.on('closed', () => { win = null; });
   win.loadURL(HOME);
 }
-if (first) app.whenReady().then(() => { Menu.setApplicationMenu(null); protocol.handle('game', answer); open(); });
+if (first) app.whenReady().then(() => { Menu.setApplicationMenu(MENU); protocol.handle('game', answer); open(); });
 app.on('window-all-closed', () => app.quit());
 /* tell the other player before the server goes away */
 app.on('will-quit', e => { if (own) { e.preventDefault(); stop().catch(() => {}).then(() => app.quit()); } });

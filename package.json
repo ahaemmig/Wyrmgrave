@@ -1,6 +1,6 @@
 {
   "name": "wyrmgrave",
-  "version": "1.3.0",
+  "version": "1.3.1",
   "description": "A dark medieval fantasy card game with a campaign and duels between players",
   "author": "ahaemmig",
   "private": true,
@@ -8,7 +8,8 @@
   "scripts": {
     "start": "node server.js",
     "desktop": "electron desktop/main.js",
-    "installer": "electron-builder --win --x64 --publish never"
+    "installer": "electron-builder --win --x64 --publish never",
+    "installer:mac": "electron-builder --mac --universal --publish never"
   },
   "engines": { "node": ">=18" },
   "devDependencies": { "electron": "45.8.2", "electron-builder": "26.18.0" },
@@ -17,9 +18,18 @@
     "productName": "Wyrmgrave",
     "directories": { "output": "dist", "buildResources": "desktop" },
     "extraMetadata": { "main": "desktop/main.js" },
-    "files": ["desktop/*", "server.js", "server/*", "public/**/*", "package.json"],
+    "files": ["desktop/*.js", "desktop/icon.png", "server.js", "server/*", "public/**/*", "package.json"],
     "electronLanguages": ["en-US", "de"],
     "win": { "target": "nsis", "icon": "desktop/icon.ico" },
+    "mac": {
+      "target": "dmg",
+      "icon": "desktop/icon.icns",
+      "category": "public.app-category.card-games",
+      "identity": "-",
+      "hardenedRuntime": false,
+      "extendInfo": { "NSLocalNetworkUsageDescription": "Wyrmgrave looks for games in your network and lets other players join yours." }
+    },
+    "dmg": { "artifactName": "Wyrmgrave-Mac.dmg", "title": "Wyrmgrave" },
     "nsis": {
       "artifactName": "Wyrmgrave-Setup.exe",
       "oneClick": false,

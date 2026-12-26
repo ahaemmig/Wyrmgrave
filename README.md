@@ -1,6 +1,6 @@
 # Wyrmgrave
 
-### [Download for Windows](https://github.com/ahaemmig/Wyrmgrave/releases/latest/download/Wyrmgrave-Setup.exe) or [play the campaign in your browser](https://ahaemmig.github.io/Wyrmgrave/)
+### Download for [Windows](https://github.com/ahaemmig/Wyrmgrave/releases/latest/download/Wyrmgrave-Setup.exe) or [Mac](https://github.com/ahaemmig/Wyrmgrave/releases/latest/download/Wyrmgrave-Mac.dmg), or [play the campaign in your browser](https://ahaemmig.github.io/Wyrmgrave/)
 
 A dark medieval fantasy card game for the browser. Fight your way through a campaign of ten battles, or duel another player over your network.
 
@@ -19,12 +19,21 @@ A dark medieval fantasy card game for the browser. Fight your way through a camp
 2. Windows may show "Windows protected your PC", because the installer has no paid signature. Choose **More info**, then **Run anyway**.
 3. Start **Wyrmgrave** from the desktop.
 
+## Install it on a Mac
+
+1. Download [Wyrmgrave-Mac.dmg](https://github.com/ahaemmig/Wyrmgrave/releases/latest/download/Wyrmgrave-Mac.dmg), open it and drag Wyrmgrave into **Applications**. It needs macOS 13 or newer and runs on Macs with Apple chips and with Intel processors.
+2. Start Wyrmgrave. The first time, macOS says that it could not verify the app, because it has no paid Apple signature. Choose **Done**.
+3. Open **System Settings > Privacy & Security**, scroll down to Security and choose **Open Anyway**. This is needed once for each new version.
+4. When you play against others, allow Wyrmgrave to find devices in your network.
+
+## Play
+
 **Begin campaign** is for playing alone and works offline. **Play against others** starts the server inside the app; there is nothing else to install or type.
 
 ## Play against others
 
 1. Both players start the app and choose **Play against others**. They have to be in the same network.
-2. Allow Wyrmgrave on private networks when Windows asks.
+2. Allow Wyrmgrave to use the network when Windows or macOS asks.
 3. One player opens a game. It shows up in the other player's list, who joins it.
 
 If a game does not show up, type the address that the other player sees into **Game not in the list?**. Players without the app, for example on a phone, open that address in a browser. The player who opened the game has to keep the app open.
@@ -49,9 +58,9 @@ To try a duel alone, open http://localhost:3000 in two browser tabs.
 
 **Over the internet:** run it on a server or a hosting service that runs Node.js, with the start command `npm start`. The server reads its port from the `PORT` variable. Run only one instance, because open games are kept in memory. GitHub Pages can only show the campaign: it cannot run the server, so the duel button stays hidden there.
 
-## Build the installer
+## Build the installers
 
-GitHub builds it after every change to the game and puts it on the [releases page](https://github.com/ahaemmig/Wyrmgrave/releases). Raise `version` in `package.json` to start a new release. To build it yourself on Windows: `npm install`, then `npm run installer`. The result is `dist/Wyrmgrave-Setup.exe`.
+GitHub builds them for Windows and Mac after every change to the game and puts them on the [releases page](https://github.com/ahaemmig/Wyrmgrave/releases). Raise `version` in `package.json` to start a new release. To build it yourself on Windows: `npm install`, then `npm run installer`. The result is `dist/Wyrmgrave-Setup.exe`. On a Mac, use `npm run installer:mac`, which makes `dist/Wyrmgrave-Mac.dmg`.
 
 ## Good to know
 
