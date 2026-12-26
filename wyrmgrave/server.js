@@ -1,0 +1,143 @@
+/* Wyrmgrave server: serves the game and runs duels between players.
+   Needs Node 18 or newer and nothing else. Start it with: npm start */
+const http = require('http');
+const fs = require('fs');
+const os = require('os');
+const path = require('path');
+const { HERO, DUEL, okDeck, deckOf } = require('./public/js/rules.js');
+const { Duel } = require('./server/duels.js');
+
+const PORT = +process.argv[2] || +process.env.PORT || 3000;
+const ROOT = path.join(__dirname, 'public');
+const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.webp': 'image/webp', '.woff2': 'font/woff2', '.txt': 'text/plain; charset=utf-8' };
+const EMOTES = 4;
+
+const players = new Map();   // token -> { token, name, res, room }
+const rooms = new Map();     // code  -> { code, own, seats: [{ player, hero, deck }], duel, again }
+
+const send = (p, m) => { if (p?.res && !p.res.writableEnded) p.res.write(JSON.stringify(m) + '\n'); };
+const clean = s => String(s ?? '').replace(/[\u0000-\u001f<>&"'`]/g, '').trim().slice(0, 16) || 'Stranger';
+const addresses = () => Object.values(os.networkInterfaces()).flat().filter(a => a && a.family === 'IPv4' && !a.internal).map(a => `http://${a.address}:${PORT}`);
+
+/* ---------- lobby ---------- */
+const list = () => [...rooms.values()].filter(r => r.seats.length === 1 && !r.closed).map(r => ({ code: r.code, own: r.own, name: r.seats[0].player.name, hero: r.seats[0].hero }));
+const lobby = p => send(p, { type: 'lobby', rooms: list(), urls: addresses() });
+const lobbyAll = () => { for (const p of players.values()) if (!p.room?.duel) lobby(p); };
+function code() { let c; do c = Array.from({ length: 4 }, () => 'ABCDEFGHJKLMNPQRSTUVWXYZ'[Math.random() * 24 | 0]).join(''); while (rooms.has(c)); return c; }
+
+function seat(p, m, own) {
+  if (!Object.hasOwn(HERO, m.hero)) return { error: 'Choose a hero first.' };
+  if (!m.deck) return { player: p, hero: m.hero, deck: deckOf(DUEL[m.hero]) };
+  if (!own) return { error: 'This game allows ready-made decks only.' };
+  if (!okDeck(m.deck)) return { error: 'This deck is not allowed. It needs 18 to 30 cards and at most three copies of a card.' };
+  return { player: p, hero: m.hero, deck: m.deck };
+}
+function leave(p, why) {
+  const r = p.room; if (!r) return;
+  const i = r.seats.findIndex(s => s.player === p);
+  if (r.duel) { r.duel.forfeit(i, why || 'quit'); r.duel.stop(); }
+  p.room = null; r.closed = true;
+  const other = r.seats.find(s => s.player.room === r)?.player;
+  if (other) send(other, { type: 'gone' }); else rooms.delete(r.code);
+}
+function start(r) {
+  r.duel?.stop(); r.again = [false, false];
+  r.duel = new Duel(r.seats.map(s => ({ hero: s.hero, deck: [...s.deck], name: s.player.name })), (i, m) => send(r.seats[i].player, m));
+}
+
+const ACTIONS = {
+  name(p, m) { p.name = clean(m.name); lobbyAll(); },
+  create(p, m) {
+    if (p.room) leave(p);
+    const s = seat(p, m, !!m.own); if (s.error) return send(p, { type: 'error', text: s.error });
+    const r = { code: code(), own: !!m.own, seats: [s], duel: null, again: [false, false] };
+    rooms.set(r.code, r); p.room = r; send(p, { type: 'waiting', code: r.code, urls: addresses() }); lobbyAll();
+  },
+  join(p, m) {
+    const r = rooms.get(String(m.code || '').toUpperCase());
+    if (!r || r.closed || r.seats.length !== 1 || r.seats[0].player === p) return send(p, { type: 'error', text: 'This game is no longer open.' });
+    const s = seat(p, m, r.own); if (s.error) return send(p, { type: 'error', text: s.error });
+    if (p.room) leave(p);
+    r.seats.push(s); p.room = r; start(r); lobbyAll();
+  },
+  leave(p) { leave(p); lobby(p); lobbyAll(); },
+  hand(p, m) { p.room?.duel?.hand(p.room.seats.findIndex(s => s.player === p), m.back); },
+  act(p, m) { p.room?.duel?.act(p.room.seats.findIndex(s => s.player === p), m); },
+  emote(p, m) {
+    const r = p.room, now = Date.now();
+    if (!r?.duel || !(m.i >= 0 && m.i < EMOTES) || now - (p.spoke || 0) < 2500) return;
+    p.spoke = now; send(r.seats.find(s => s.player !== p).player, { type: 'emote', i: m.i | 0 });
+  },
+  again(p) {
+    const r = p.room; if (!r?.duel?.g.over || r.closed) return;
+    const i = r.seats.findIndex(s => s.player === p); r.again[i] = true;
+    if (r.again.every(Boolean)) start(r); else send(r.seats[1 - i].player, { type: 'wants' });
+  },
+};
+
+/* ---------- http ---------- */
+function body(req, max = 20000) {
+  return new Promise((ok, no) => {
+    let s = '';
+    req.on('data', d => { s += d; if (s.length > max) { no(new Error('too large')); req.destroy(); } });
+    req.on('end', () => { try { ok(JSON.parse(s || '{}')); } catch (e) { no(e); } });
+    req.on('error', no);
+  });
+}
+const reply = (res, status, data) => { res.writeHead(status, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' }); res.end(JSON.stringify(data)); };
+const goodToken = t => typeof t === 'string' && /^[0-9a-f]{32}$/.test(t);
+
+/* the open line to one player: a stream of one JSON message per line */
+function stream(req, res, m) {
+  if (!goodToken(m.token)) return reply(res, 400, { error: 'bad token' });
+  let p = players.get(m.token);
+  if (!p) { if (players.size > 500) return reply(res, 503, { error: 'full' }); players.set(m.token, p = { token: m.token, room: null }); }
+  clearTimeout(p.bye);
+  if (p.res && p.res !== res) p.res.end();
+  p.name = clean(m.name); p.res = res;
+  res.writeHead(200, { 'Content-Type': 'application/x-ndjson; charset=utf-8', 'Cache-Control': 'no-store', 'X-Accel-Buffering': 'no' });
+  send(p, { type: 'hello', name: p.name });
+  const r = p.room;
+  if (r?.duel) r.duel.back(r.seats.findIndex(s => s.player === p));
+  else if (r) send(p, { type: 'waiting', code: r.code, urls: addresses() });
+  lobby(p);
+  const beat = setInterval(() => send(p, { type: 'beat' }), 15000);
+  res.on('close', () => {
+    clearInterval(beat);
+    if (p.res !== res) return;                       // replaced by a newer line
+    p.res = null;
+    if (p.room?.duel) p.room.duel.left_(p.room.seats.findIndex(s => s.player === p));
+    p.bye = setTimeout(() => { if (p.room) leave(p, 'away'); players.delete(p.token); lobbyAll(); }, p.room?.duel ? 180000 : 8000);
+  });
+}
+
+http.createServer(async (req, res) => {
+  try {
+    const url = new URL(req.url, 'http://x');
+    if (url.pathname === '/api/info') return reply(res, 200, { game: 'wyrmgrave', urls: addresses() });
+    if (req.method === 'POST' && url.pathname === '/api/stream') return stream(req, res, await body(req));
+    if (req.method === 'POST' && url.pathname === '/api/do') {
+      const m = await body(req), p = players.get(m.token);
+      if (!p) return reply(res, 401, { error: 'not connected' });
+      if (Object.hasOwn(ACTIONS, m.do)) ACTIONS[m.do](p, m);
+      return reply(res, 200, { ok: 1 });
+    }
+    if (req.method !== 'GET' && req.method !== 'HEAD') return reply(res, 405, { error: 'not allowed' });
+    const file = path.join(ROOT, path.normalize(decodeURIComponent(url.pathname === '/' ? '/index.html' : url.pathname)));
+    if (!file.startsWith(ROOT + path.sep)) return reply(res, 403, { error: 'no' });
+    fs.stat(file, (err, st) => {
+      if (err || !st.isFile()) return reply(res, 404, { error: 'not found' });
+      const ext = path.extname(file);
+      res.writeHead(200, { 'Content-Type': TYPES[ext] || 'application/octet-stream', 'Content-Length': st.size, 'Cache-Control': ext === '.webp' || ext === '.woff2' ? 'public, max-age=86400' : 'no-cache' });
+      if (req.method === 'HEAD') return res.end();
+      fs.createReadStream(file).pipe(res);
+    });
+  } catch (e) { if (!res.headersSent) reply(res, 400, { error: 'bad request' }); else res.end(); }
+}).listen(PORT, () => {
+  console.log(`\n  Wyrmgrave is running.\n\n  On this computer:  http://localhost:${PORT}`);
+  for (const a of addresses()) console.log(`  For other players: ${a}`);
+  console.log('\n  Stop it with Ctrl+C.\n');
+}).on('error', e => {
+  console.error(e.code === 'EADDRINUSE' ? `Port ${PORT} is already in use. Try another one, for example: npm start -- 3001` : e.message);
+  process.exit(1);
+});

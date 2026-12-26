@@ -1,0 +1,9 @@
+{
+  "name": "wyrmgrave",
+  "version": "1.0.0",
+  "description": "A dark medieval fantasy card game with a campaign and duels between players",
+  "private": true,
+  "main": "server.js",
+  "scripts": { "start": "node server.js" },
+  "engines": { "node": ">=18" }
+}
