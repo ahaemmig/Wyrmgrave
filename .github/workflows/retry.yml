@@ -1,0 +1,38 @@
+# Sometimes GitHub has no free Mac and gives up on the installer after 15 minutes.
+# This restarts such a build by itself, three times at most. A build that really ran and failed is left alone.
+name: Try the installer again
+on:
+  workflow_run:
+    workflows: [Build the installer]
+    types: [completed]
+    branches: [main]
+permissions:
+  actions: write
+jobs:
+  retry:
+    name: Restart jobs that never got a machine
+    # only after the first try: the loop below looks after the others
+    if: github.event.workflow_run.conclusion == 'failure' && github.event.workflow_run.run_attempt == 1
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    env:
+      GH_TOKEN: ${{ github.token }}
+      RUN: repos/${{ github.repository }}/actions/runs/${{ github.event.workflow_run.id }}
+    steps:
+      - run: |
+          for try in 1 2 3; do
+            bad='.jobs[] | select(.conclusion == "failure" or .conclusion == "cancelled")'
+            waiting=$(gh api "$RUN/jobs" --jq "[$bad | select((.steps | length) == 0)] | length")
+            broken=$(gh api "$RUN/jobs" --jq "[$bad | select((.steps | length) > 0)] | length")
+            if [ "$waiting" = 0 ] || [ "$broken" != 0 ]; then
+              echo "::error::The build itself failed. Restarting would not help."
+              exit 1
+            fi
+            echo "No machine was free. Restart $try of 3."
+            gh api -X POST "$RUN/rerun-failed-jobs"
+            sleep 60
+            while [ "$(gh api "$RUN" --jq .status)" != completed ]; do sleep 60; done
+            if [ "$(gh api "$RUN" --jq .conclusion)" = success ]; then echo "The installers are ready."; exit 0; fi
+          done
+          echo "::error::No machine was free after three restarts. Restart the build by hand later."
+          exit 1
