@@ -1,1 +1,26 @@
 /* Small card face, deck builder, first hand, rewards, duel lobby */
+
+/* ---------- the small card face, for widths under 200px ----------
+   The frame painting is on the card itself but not shown there; its pieces take it from there:
+   .frm the outer frame with the cost box, .nm the bar under the name, .tx the line above the rules, wherever the text begins */
+.card.sm{background-size:0 0;background-repeat:no-repeat;container-type:inline-size;--th:max(12px,var(--w)*.086)}
+.card.sm .pic{inset:4.6em 1.4em auto;clip-path:inset(0 0 2em)}
+.card.sm .frm{background-image:inherit;clip-path:polygon(evenodd,0 0,100% 0,100% 100%,0 100%,0 0,6.1em 1.4em,23.4em 1.4em,23.4em 28.5em,1.6em 28.5em,1.6em 6.2em,6.1em 6.2em,6.1em 1.4em,0 0)}
+.card.sm .nm{left:6em;right:1.5em;top:1.3em;height:4.9em;padding:0 .6em .6em .5em;background:#140c0b 0 0/0 0 no-repeat;background-image:inherit}
+.card.sm .nm::after{content:"";position:absolute;left:0;right:0;bottom:0;height:.8em;background:-109.5em -5.36em/135em 35em no-repeat;background-image:inherit}
+.card.sm .nm b{text-wrap:balance;font-size:max(12px,2.75em);line-height:.88}.card.sm .nm.long b{font-size:max(12px,2.4em)}.card.sm .nm.xl b{font-size:max(12px,2.1em);line-height:.86}
+.card.sm .cost svg{inset:-.15em;width:4.7em;height:4.7em}.card.sm .cost b{font-size:3.1em}
+.card.sm .tx{left:1.6em;right:1.6em;top:auto;bottom:6em;height:auto;min-height:calc(var(--th)*2.3);padding:.35em .55em 0;gap:0;background:#0d090a 0 0/0 0 no-repeat;background-image:inherit}
+.card.sm .tx.none{min-height:0;height:.6em;bottom:5.6em}.card.sm.f-spell .tx{bottom:2.2em;min-height:calc(var(--th)*3.6)}
+.card.sm .tx::before{content:"";position:absolute;left:0;right:0;bottom:calc(100% - .1em);height:2.3em;background:-1.6em -20.7em/25em 35em no-repeat;background-image:inherit}
+.card.sm .gem,.card.sm .stars{position:absolute;top:-1.15em;left:50%;translate:-50% 0}.card.sm .stars{top:-3.5em}.card.sm .stars svg{width:3.6em;height:3.6em;margin:0 -.2em}
+.card.sm .tx p{font-size:var(--th);line-height:1.12;text-wrap:balance;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}
+.card.sm .tx.lg p{-webkit-line-clamp:4}
+.card.sm .tx.kw p{font-size:calc(var(--th)*1.15)}
+.card.sm .st{bottom:.35em;width:6em;height:6em}.card.sm .at{left:.35em}.card.sm .df{right:.35em}
+.card.sm .st svg{width:6em;height:6em;opacity:1;filter:drop-shadow(0 .2em .25em #000)}.card.sm .st b{position:relative;font-size:3.7em;color:#fff;text-shadow:0 0 .12em #000,0 .05em .1em #000,0 0 .3em #000}
+.card.sm .st b.up{color:var(--good)}.card.sm .st b.dn{color:var(--bad)}
+/* narrow hands on phones: the same 12px, one line more */
+@container (max-width:122px){.card.sm .tx p{-webkit-line-clamp:4}.card.sm .tx{bottom:5.6em;padding-inline:.3em}.card.sm .nm{height:5.9em}.card.sm .nm b,.card.sm .nm.long b,.card.sm .nm.xl b{font-size:max(11.5px,2.4em);line-height:.86}}
+/* enlarged in the hand or as .full: every word */
+.big .card.sm .tx p,.card.sm.full .tx p{-webkit-line-clamp:none}.big .card.sm .tx.lg p,.card.sm.full .tx.lg p{font-size:1.72em}
