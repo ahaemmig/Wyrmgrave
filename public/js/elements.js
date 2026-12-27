@@ -1,4 +1,4 @@
-/* ---------- ELEMENTS: fire, ice and lightning, drawn on the effects canvas of fx.js ----------
+/* ---------- ELEMENTS: fire, ice, lightning, holy light and bites, drawn on the effects canvas of fx.js ----------
    p is a target as mid() returns it, pw how strong the hit is: about .8 for small creatures, 1.8 for the biggest */
 const LITE=matchMedia('(pointer:coarse)').matches||Math.min(innerWidth,innerHeight)<520;
 /* how many particles to draw: fewer on phones, when frames get slow and when a lot is going on */
@@ -97,7 +97,7 @@ async function elementBreath(a,b,el,ms,pw=1,thin=1){const fire=el==='fire',ang=M
 function streamTex(c,thin){const key='w'+c+(thin?1:0);if(TEX[key])return TEX[key];const W=256,H=64,v=document.createElement('canvas');v.width=W;v.height=H;const x=v.getContext('2d'),im=x.createImageData(W,H),n=cloudNoise(thin?57:53),k=parseInt(c.slice(1),16),f=(X,Y)=>n(X*(thin?5:4)+9,Y*(thin?6:3)+9);
   for(let j=0;j<H;j++)for(let i=0;i<W;i++){const u=i/W,y=j/H*2-1,q=f(u,y+u*.4)*(1-u)+f(u+1,y+1.4+u*.4)*u,e=Math.max(0,1-Math.abs(y)),o=(j*W+i)*4,a=thin?Math.max(0,1-Math.abs(q-.5)*13)*Math.min(1,e*2.6):Math.max(0,Math.min(1,(q-.44+e*.62-.1)*4.5))*Math.min(1,e*3);im.data[o]=k>>16;im.data[o+1]=k>>8&255;im.data[o+2]=k&255;im.data[o+3]=a*255}
   x.putImageData(im,0,0);return TEX[key]=v}
-const BEAM={fire:['#ff5a10','#ffae30','#fff2c0','#ff8a1e'],frost:['#1f74d8','#58baf5','#f2fcff','#6fc8ff'],storm:['#2458e0','#5fc4ff','#ffffff','#58c8ff']};
+const BEAM={fire:['#ff5a10','#ffae30','#fff2c0','#ff8a1e'],frost:['#1f74d8','#58baf5','#f2fcff','#6fc8ff'],storm:['#2458e0','#5fc4ff','#ffffff','#58c8ff'],holy:['#d9851a','#ffd061','#fffbe6','#ffc84a']};
 /* a thick, steady stream from a to b: white-hot where it starts, ragged along the way, and it sprays off the target */
 function beamTo(a,b,el,ms=520,pw=1){const c=BEAM[el],d=Math.hypot(b.x-a.x,b.y-a.y),ang=Math.atan2(b.y-a.y,b.x-a.x),W=50*Math.max(.62,Math.min(1.2,(b.w||105)/105))*Math.sqrt(pw),T=ms/1000,glow=glowSprite(c[3]),wide=streamTex(c[0]),mid2=streamTex(c[1]),thin=streamTex(c[2],1),S=[],L=calm?0:amount(30*pw);
   const run=(g,tx,off,w,len)=>{const span=190;let x=0,o=((off%1)+1)%1;while(x<len){const q=Math.min(1-o,(len-x)/span);g.drawImage(tx,o*256,0,Math.max(1,q*256),64,x,-w/2,q*span+.5,w);x+=q*span+.01;o=0}};
@@ -155,6 +155,39 @@ function crawl(p,ms=600,c='#7fe0ff',n=3){if(calm)return;const w=(p.w||100)/2,h=(
 /* the charge runs off over the ground beside the card, one jump after the other. It stays near the card, so no one takes it for a hit on a neighbour */
 function groundJumps(p,s,c,n=3){if(calm)return;for(const d of n>2?[-1,1]:[Math.random()<.5?-1:1]){let q={x:p.x+d*(p.w||100)*.42,y:p.y+(p.h||130)*.44};for(let i=0;i<n;i++){const e={x:q.x+d*R(7,17)*s,y:p.y+(p.h||130)*R(.54,.68)},f=q;setTimeout(()=>{const P=jag(f,{x:(f.x+e.x)/2,y:Math.min(f.y,e.y)-R(12,26)*s},.2).concat(jag({x:(f.x+e.x)/2,y:Math.min(f.y,e.y)-R(12,26)*s},e,.2));add({n:2,max:.2,draw(k,g){g.globalCompositeOperation='lighter';g.lineJoin='round';strokeBolt(g,P,Math.min(1,k*4),1.9,c,1-k)}});flash(e.x,e.y,c,22*s,180);sparkFall(e.x,e.y,4,c,e.y+4,130)},50+i*85);q=e}}}
 function stormHit(p,pw=1,c='#7fe0ff'){const s=sizeOf(p,pw);core(p.x,p.y,28*s,c,260,10);flash(p.x,p.y,c,115*s,280);scorch(p,s*.72,'#58c8ff',1300);sparkFall(p.x,p.y,24*pw,c,p.y+(p.h||130)*.52,330*s);crawl(p,460+260*pw,c,pw>1.2?4:3);groundJumps(p,s,c,pw>1.2?4:pw>.95?3:2);if(pw>1.25)ring(p.x,p.y,c,140*s,380,8*s);sfx.buzz()}
+
+/* ---- HOLY LIGHT ---- */
+const GOLD=['#fffdf0','#ffe28a','#ffc23a','#c9801a'];
+/* the ground breaks open in branching cracks that glow gold and fade */
+function goldCracks(x,y,s,ms=1900){s=Math.min(1.3,s*.86);const L=[],n=calm||LITE?6:9;for(let i=0;i<n;i++){const a=i/n*6.283+R(-.25,.25),l=R(58,104)*s,to=(q,b,d)=>({x:q.x+Math.cos(b)*d,y:q.y+Math.sin(b)*d*.5}),P=jag({x,y},to({x,y},a,l),.17);L.push({P,w:2.7,d:0});
+    for(let j=calm||LITE?1:3;j--;){const q=R(.3,.8),v=P[q*(P.length-1)|0];L.push({P:jag(v,to(v,a+R(.4,.95)*(j%2?1:-1),l*R(.22,.45)),.2),w:1.5,d:q})}}
+  add({n:14,max:ms/1000,draw(k,g){const t=k*ms/1000,f=k<.4?1:1-(k-.4)/.6,heat=Math.max(0,1-k*.9);g.lineCap=g.lineJoin='round';for(const pass of[0,1,2]){g.globalCompositeOperation=pass?'lighter':'source-over';for(const q of L){const go=calm?1:Math.min(1,(t-q.d*.11)/.13);if(go<=0)continue;const m=Math.max(2,Math.ceil(q.P.length*go));g.beginPath();g.moveTo(q.P[0].x,q.P[0].y);for(let i=1;i<m;i++)g.lineTo(q.P[i].x,q.P[i].y);
+      g.globalAlpha=f*[.7,.3*heat,1][pass];g.strokeStyle=['#2a1604',GOLD[2],heat>.55?GOLD[0]:GOLD[1]][pass];g.lineWidth=q.w*s*[2.1,4.6,.85][pass];g.stroke()}}}})}
+/* light that breaks loose and rises */
+function lightMotes(p,s,n=26){n=amount(n*s);const L=[],gl=glowSprite(GOLD[2]);for(let i=0;i<n;i++)L.push({x:p.x+R(-1,1)*(p.w||100)*.6,y:p.y+R(-.1,.55)*(p.h||120),vy:R(-150,-46),h:R(0,6.28),d:R(0,.35),l:R(.6,1.2),s:R(2.2,4.6)});
+  add({n:n/2,max:1.55,draw(k,g,dt){const t=k*1.55;g.globalCompositeOperation='lighter';for(const q of L){const u=(t-q.d)/q.l;if(u<0||u>=1)continue;q.y+=q.vy*dt;q.x+=Math.sin(t*4+q.h)*16*dt;const z=q.s*(1-u*.5);g.globalAlpha=(u<.15?u/.15:1-u)*(.75+.25*Math.sin(t*11+q.h));g.drawImage(gl,q.x-z*3,q.y-z*3,z*6,z*6);g.fillStyle='#fffdf0';g.beginPath();g.moveTo(q.x,q.y-z*1.7);g.lineTo(q.x+z*.45,q.y);g.lineTo(q.x,q.y+z*1.7);g.lineTo(q.x-z*.45,q.y);g.fill()}}})}
+/* a wave that runs over the ground, seen from the side */
+function groundWave(x,y,r,c,ms=430){add({n:1,max:ms/1000,draw(k,g){const u=1-(1-k)**2.4;g.translate(x,y);g.scale(1,.42);g.globalCompositeOperation='lighter';for(const[m,w,a]of[[1,9,.9],[.82,20,.28]]){g.globalAlpha=(1-k)*a;g.strokeStyle=m===1?'#fff3c8':c;g.lineWidth=w*(1-k)+1;g.beginPath();g.arc(0,0,r*u*m,0,7);g.stroke()}}})}
+function holyHit(p,pw=1){const s=sizeOf(p,pw),h=p.h||120,y=p.y+h*.4;goldCracks(p.x,y,s);flash(p.x,p.y+h*.15,GOLD[2],120*s,340);groundWave(p.x,y,125*s,GOLD[2]);lightMotes(p,s);if(calm)return;
+  core(p.x,p.y+h*.12,25*s,GOLD[2],290,8);needles(p.x,p.y+h*.1,12*pw,GOLD[1],s);const D=[];for(let i=amount(9*pw);i--;){const d=i%2?1:-1;D.push({x:p.x+d*R(4,30)*s,y:y+R(-6,8),vx:d*R(90,260)*s,vy:R(-50,-6),s:R(34,60)*s,gr:1,up:30,life:R(.5,.95),a:.34})}puffs(D,['#e9d9b4','#a8977c'],{dark:1,drag:3})}
+/* a pillar of light from the sky; resolves when it reaches the ground */
+async function pillar(p,pw=1){const s=sizeOf(p,pw),y=p.y+(p.h||120)*.4;beamTo({x:p.x,y:-24,w:p.w},{x:p.x,y,w:p.w},'holy',calm?500:330,pw*.95);runeCircle(p.x,y,58*s,GOLD[2],620,.4);await sleep(110)}
+/* the sword itself, point at 0,0, h long; show 0..1 draws it in from the hilt */
+function sword(g,h,show,glow){const w=h*.15,top=-h*.74,blade=(m,e)=>{const y1=top+(0-top)*show;g.beginPath();g.moveTo(-w*.5*m,top);g.lineTo(-w*.4*m,top+(y1-top)*.8);g.lineTo(0,y1+e);g.lineTo(w*.4*m,top+(y1-top)*.8);g.lineTo(w*.5*m,top);g.fill()},hilt=m=>{const q=w*.19*m;
+    g.beginPath();g.moveTo(-w*1.55*m,top-w*.42);g.quadraticCurveTo(-w*.8,top-q*.7,0,top-q*1.1);g.quadraticCurveTo(w*.8,top-q*.7,w*1.55*m,top-w*.42);g.quadraticCurveTo(w*1.2,top+q*1.5,0,top+q*1.6);g.quadraticCurveTo(-w*1.2,top+q*1.5,-w*1.55*m,top-w*.42);g.fill();g.fillRect(-q*.8,-h*.93,q*1.6,h*.2);g.beginPath();g.arc(0,-h*.95,w*.27*m,0,7);g.fill()};
+  const a=g.globalAlpha;g.globalCompositeOperation='lighter';g.globalAlpha=a*.55*glow;g.drawImage(glowSprite(GOLD[2]),-h*.36,-h*1.06,h*.72,h*1.16);g.fillStyle=GOLD[2];g.globalAlpha=a*.2;blade(2.1,h*.05);hilt(1.35);g.globalAlpha=a*.38;blade(1.45,h*.02);hilt(1.15);
+  g.globalCompositeOperation='source-over';g.globalAlpha=a;const q=g.createLinearGradient(-w*.5,0,w*.5,0);q.addColorStop(0,'#ffd36a');q.addColorStop(.3,'#fffdf2');q.addColorStop(.5,'#ffeeb4');q.addColorStop(.52,'#fffef8');q.addColorStop(1,'#f0ab38');g.fillStyle=q;blade(1,0);g.fillStyle='#ffe59a';hilt(1);
+  g.strokeStyle='#c07a18';g.lineWidth=1.1;g.lineCap='round';if(show>.95)for(let i=0;i<4;i++){g.save();g.translate(0,top+h*(.1+i*.115));g.scale(h/330,h/330);g.lineWidth=1.9;g.stroke(RUNES[(i*3+1)%8]);g.restore()}
+  g.fillStyle='#ffffff';g.beginPath();g.arc(0,top,w*.17,0,7);g.fill();g.globalAlpha=a}
+/* a giant sword of light forms over the target, plunges into the ground and dissolves; resolves on impact */
+async function lightSwordFall(p,pw=1){const s=sizeOf(p,pw),y=p.y+(p.h||120)*.42,room=y-8,H=Math.min((p.h||120)*1.45*Math.sqrt(pw),Math.max(90,room*.86)),FORM=calm?.12:.25,FALL=calm?.02:.075,hit=FORM+FALL,end=hit+(calm?.6:.62),lift=calm?0:Math.min(74,H*.36,Math.max(26,room-H+12));
+  if(!calm){const L=[];for(let i=amount(16*pw);i--;){const d=i%2?1:-1,o=R(50,120)*s,yy=y-lift-R(.1,.95)*H;L.push({x:p.x+d*o,y:yy,vx:-d*o*5,vy:R(-20,20),s:R(12,24)*s,gr:-.4,life:R(.17,.24),dl:R(0,.07),a:.8})}puffs(L,[GOLD[2],GOLD[1]],{drag:.6})}
+  add({n:14,max:end,draw(k,g){const t=k*end,f=t<FORM?Math.min(1,t/(FORM*.5)):t>hit+.3?Math.max(0,1-(t-hit-.3)/(end-hit-.3)):1,show=Math.min(1,t/(FORM*.72)),e=t<FORM?1+.1*Math.sin(t/FORM*3.14):t<hit?1-((t-FORM)/FALL)**2:0;g.translate(p.x,y-lift*e+(t>=hit?5*s:0));
+      if(!calm&&t>=FORM&&t<hit+.1){g.globalCompositeOperation='lighter';g.globalAlpha=.5*(t<hit?1:1-(t-hit)/.1);const q=g.createLinearGradient(0,-H-lift,0,0);q.addColorStop(0,'#ffc23a00');q.addColorStop(1,'#ffe9a8');g.fillStyle=q;g.fillRect(-H*.075,-H-lift,H*.15,H+lift)}
+      if(t>=hit&&!calm)g.rotate(Math.sin((t-hit)*70)*.022*Math.exp(-(t-hit)*13));g.globalAlpha=f;sword(g,H,show,t<hit?.8:1)}});
+  sfx.choir();await sleep(calm?hit*2200:hit*1000);sfx.smite();holyHit(p,pw);if(calm)return;if(pw>1.15)rays(p.x,y-H*.5,'#ffd76a',620,170*s);setTimeout(()=>lightMotes({x:p.x,y:y-H*.55,w:44*s,h:H*.8},s,16),300)}
+/* an arrow of light with a twisting tail */
+async function lightArrow(a,b,pw=1){const ms=230,at=curve(a,b,{arc:0});if(!calm)add({n:6,max:ms/1000,draw(k,g){g.globalCompositeOperation='lighter';ribbons(g,at,k,k*ms/1000,12*pw,[GOLD[2],GOLD[1]])}});await arrowFly(a,b,{ms,glow:'#ffd76a',el:'holy',s:.8+pw*.4})}
 
 /* ---- BITE ---- */
 const FANGS={beast:['#fff3d2','#ffb45e','#e0532a','#ff7a3a'],frost:['#f4fdff','#9fe0ff','#2f86c8','#58b8f5'],venom:['#fbffd8','#cfe85a','#5f8f1e','#a8d83a'],hell:['#ffe9a8','#ff7a2a','#a8140c','#ff3a14']};
