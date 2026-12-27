@@ -26,7 +26,7 @@ function rimeTex(){if(TEX.rime)return TEX.rime;const c=document.createElement('c
   const g=x.createRadialGradient(0,0,8,0,0,92);g.addColorStop(0,'#dff5ff88');g.addColorStop(1,'#9fdcf700');x.globalAlpha=1;x.fillStyle=g;x.fillRect(-96,-96,192,192);return TEX.rime=c}
 const FLAME=['#fff0b4','#ffb63a','#ff7318','#c9300c','#6e1408'],MIST=['#f2fcff','#bfe9fb','#8fcdeb'];
 /* made while the title screen is up, so that the first fireball does not stutter */
-setTimeout(()=>{for(let v=0;v<3;v++){for(const c of[...FLAME,...MIST,'#241c1a'])puffTex(v,c)}scorchTex(0);scorchTex(1);crackTex(0,'#ff7a1e');crackTex(1,'#ff7a1e');rimeTex();for(let v=0;v<3;v++)billowTex(v);runeTex('#58c8ff')},600);
+setTimeout(()=>{for(let v=0;v<3;v++){for(const c of[...FLAME,...MIST,'#241c1a'])puffTex(v,c)}scorchTex(0);scorchTex(1);crackTex(0,'#ff7a1e');crackTex(1,'#ff7a1e');rimeTex();for(let v=0;v<3;v++)billowTex(v);runeTex('#58c8ff');for(const c of Object.values(BEAM)){streamTex(c[0]);streamTex(c[1]);streamTex(c[2]);streamTex(c[2],1)}},600);
 
 /* ---- building blocks: each draws many particles as one effect ---- */
 /* soft clouds; every q has x, y, vx, vy, s size, life and may have dl delay, gr growth, up lift, a opacity */
@@ -87,11 +87,26 @@ async function fireOrb(a,b,o){const ms=calm?(o.ms||360)*2:o.ms||360,T=ms/1000,s=
 /* the point at 0..1 on the way from a to b */
 function curve(a,b,o){const arc=o.arc??.12,mx=(a.x+b.x)/2-(b.y-a.y)*arc,my=(a.y+b.y)/2+(b.x-a.x)*arc-(o.lob||0);return k=>{const q=o.ease?k*k:k,u=1-q;return{x:u*u*a.x+2*u*q*mx+q*q*b.x,y:u*u*a.y+2*u*q*my+q*q*b.y}}}
 /* a dragon's breath: narrow and white-hot at the mouth, wide and red at the target */
-async function elementBreath(a,b,el,ms,pw=1){const fire=el==='fire',ang=Math.atan2(b.y-a.y,b.x-a.x),d=Math.hypot(b.x-a.x,b.y-a.y),L=[],n=amount((fire?60:44)*pw*Math.min(1,ms/420));
+async function elementBreath(a,b,el,ms,pw=1,thin=1){const fire=el==='fire',ang=Math.atan2(b.y-a.y,b.x-a.x),d=Math.hypot(b.x-a.x,b.y-a.y),L=[],n=amount((fire?60:44)*thin*pw*Math.min(1,ms/420));
   for(let i=0;i<n;i++){const life=R(.3,.44),w=ang+R(-.16,.16),v=d/life*R(.92,1.22);L.push({x:a.x,y:a.y,vx:Math.cos(w)*v,vy:Math.sin(w)*v,s:R(18,30)*pw,gr:R(1.8,3),life:life+.1,dl:i/n*ms*.68/1000,a:fire?.72:.5})}
   puffs(L,fire?FLAME:MIST,{drag:.7});if(fire)embers((a.x+b.x)/2,(a.y+b.y)/2,20*pw,{w:Math.max(30,Math.abs(b.x-a.x)*.4),over:ms/1000});
   else{const S=[];for(let i=amount(20*pw);i--;){const t=R(.26,.36),w=ang+R(-.13,.13),v=d/t;S.push({t:-R(0,ms/1000),x:a.x,y:a.y,vx:Math.cos(w)*v,vy:Math.sin(w)*v,max:t,size:R(7,15)*pw,sh:'shard',c:EL.frost[i%2],rot:w+1.571})}S.forEach(add)}
   await sleep(ms*.62)}
+
+/* a ragged band for beams. It repeats without a seam, so it can run along the beam; thin gives only the bright threads in it */
+function streamTex(c,thin){const key='w'+c+(thin?1:0);if(TEX[key])return TEX[key];const W=256,H=64,v=document.createElement('canvas');v.width=W;v.height=H;const x=v.getContext('2d'),im=x.createImageData(W,H),n=cloudNoise(thin?57:53),k=parseInt(c.slice(1),16),f=(X,Y)=>n(X*(thin?5:4)+9,Y*(thin?6:3)+9);
+  for(let j=0;j<H;j++)for(let i=0;i<W;i++){const u=i/W,y=j/H*2-1,q=f(u,y+u*.4)*(1-u)+f(u+1,y+1.4+u*.4)*u,e=Math.max(0,1-Math.abs(y)),o=(j*W+i)*4,a=thin?Math.max(0,1-Math.abs(q-.5)*13)*Math.min(1,e*2.6):Math.max(0,Math.min(1,(q-.44+e*.62-.1)*4.5))*Math.min(1,e*3);im.data[o]=k>>16;im.data[o+1]=k>>8&255;im.data[o+2]=k&255;im.data[o+3]=a*255}
+  x.putImageData(im,0,0);return TEX[key]=v}
+const BEAM={fire:['#ff5a10','#ffae30','#fff2c0','#ff8a1e'],frost:['#1f74d8','#58baf5','#f2fcff','#6fc8ff'],storm:['#2458e0','#5fc4ff','#ffffff','#58c8ff']};
+/* a thick, steady stream from a to b: white-hot where it starts, ragged along the way, and it sprays off the target */
+function beamTo(a,b,el,ms=520,pw=1){const c=BEAM[el],d=Math.hypot(b.x-a.x,b.y-a.y),ang=Math.atan2(b.y-a.y,b.x-a.x),W=50*Math.max(.62,Math.min(1.2,(b.w||105)/105))*Math.sqrt(pw),T=ms/1000,glow=glowSprite(c[3]),wide=streamTex(c[0]),mid2=streamTex(c[1]),thin=streamTex(c[2],1),S=[],L=calm?0:amount(30*pw);
+  const run=(g,tx,off,w,len)=>{const span=190;let x=0,o=((off%1)+1)%1;while(x<len){const q=Math.min(1-o,(len-x)/span);g.drawImage(tx,o*256,0,Math.max(1,q*256),64,x,-w/2,q*span+.5,w);x+=q*span+.01;o=0}};
+  for(let i=0;i<L;i++){const w=ang+Math.PI+R(-1.9,1.9),v=R(120,430)*Math.sqrt(pw);S.push({x:b.x+R(-8,8),y:b.y+R(-8,8),vx:Math.cos(w)*v,vy:Math.sin(w)*v,r:R(0,6),vr:R(-9,9),s:R(5,14)*Math.sqrt(pw),dl:.07+R(0,T*.85),l:R(.25,.5)})}
+  add({n:20,max:T+.4,draw(k,g,dt){const t=k*this.max,fade=t<T?1:Math.max(0,1-(t-T)/.16),len=d*Math.min(1,t/.08),wob=calm?1:1+.09*Math.sin(t*46),z=W*1.05*wob;g.globalCompositeOperation='lighter';
+    if(fade){g.save();g.translate(a.x,a.y);g.rotate(ang);const sp=calm?1.2:4.4;g.globalAlpha=fade*.2;g.drawImage(glow,-W,-W*1.1,len+W*2,W*2.2);g.globalCompositeOperation='source-over';g.globalAlpha=fade*.95;run(g,wide,-t*sp,W*1.3*wob*fade,len);g.globalAlpha=fade*.9;run(g,mid2,.4-t*sp*1.35,W*.74*fade,len);g.globalCompositeOperation='lighter';run(g,thin,.7-t*sp*1.7,W*1.05*fade,len);g.globalAlpha=fade*.6;run(g,thin,.2-t*sp*1.2,W*.6*fade,len);g.restore();
+      g.globalAlpha=fade;g.drawImage(glow,a.x-z,a.y-z,z*2,z*2);g.fillStyle='#fff';g.beginPath();g.arc(a.x,a.y,W*.25*wob*fade,0,7);g.fill();if(t>.07&&!calm){const y=W*.95*wob;g.globalAlpha=fade*.75;g.drawImage(glow,b.x-y,b.y-y,y*2,y*2);g.globalCompositeOperation='source-over';for(let i=0;i<3;i++){const m=W*(1.9-i*.45)*wob;g.save();g.translate(b.x,b.y);g.rotate(t*(i%2?-7:9)+i*2);g.globalAlpha=fade*.9;g.drawImage(puffTex(i,c[i]),-m/2,-m/2,m,m);g.restore()}g.globalCompositeOperation='lighter'}}
+    for(const q of S){const u=(t-q.dl)/q.l;if(u<0||u>=1)continue;q.x+=q.vx*dt;q.y+=q.vy*dt;q.vy+=260*dt;q.r+=q.vr*dt;g.save();g.translate(q.x,q.y);g.globalAlpha=1-u*u;
+      if(el==='fire'){const m=q.s*4;g.rotate(q.r);g.drawImage(puffTex(q.dl*99%3|0,FLAME[1+(u*3|0)]),-m/2,-m/2,m,m)}else{g.rotate(Math.atan2(q.vy,q.vx)+Math.sin(q.r)*.5);g.fillStyle=c[1];g.strokeStyle='#ffffff';g.lineWidth=1.3;g.beginPath();g.moveTo(q.s*1.5,0);g.lineTo(q.s*.2,-q.s*.55);g.lineTo(-q.s*1.1,-q.s*.15);g.lineTo(-q.s*.3,q.s*.5);g.closePath();g.fill();g.stroke()}g.restore()}}})}
 
 /* ---- ICE ---- */
 /* one crystal, root at 0,0, pointing up */
@@ -140,6 +155,25 @@ function crawl(p,ms=600,c='#7fe0ff',n=3){if(calm)return;const w=(p.w||100)/2,h=(
 /* the charge runs off over the ground beside the card, one jump after the other. It stays near the card, so no one takes it for a hit on a neighbour */
 function groundJumps(p,s,c,n=3){if(calm)return;for(const d of n>2?[-1,1]:[Math.random()<.5?-1:1]){let q={x:p.x+d*(p.w||100)*.42,y:p.y+(p.h||130)*.44};for(let i=0;i<n;i++){const e={x:q.x+d*R(7,17)*s,y:p.y+(p.h||130)*R(.54,.68)},f=q;setTimeout(()=>{const P=jag(f,{x:(f.x+e.x)/2,y:Math.min(f.y,e.y)-R(12,26)*s},.2).concat(jag({x:(f.x+e.x)/2,y:Math.min(f.y,e.y)-R(12,26)*s},e,.2));add({n:2,max:.2,draw(k,g){g.globalCompositeOperation='lighter';g.lineJoin='round';strokeBolt(g,P,Math.min(1,k*4),1.9,c,1-k)}});flash(e.x,e.y,c,22*s,180);sparkFall(e.x,e.y,4,c,e.y+4,130)},50+i*85);q=e}}}
 function stormHit(p,pw=1,c='#7fe0ff'){const s=sizeOf(p,pw);core(p.x,p.y,28*s,c,260,10);flash(p.x,p.y,c,115*s,280);scorch(p,s*.72,'#58c8ff',1300);sparkFall(p.x,p.y,24*pw,c,p.y+(p.h||130)*.52,330*s);crawl(p,460+260*pw,c,pw>1.2?4:3);groundJumps(p,s,c,pw>1.2?4:pw>.95?3:2);if(pw>1.25)ring(p.x,p.y,c,140*s,380,8*s);sfx.buzz()}
+
+/* ---- BITE ---- */
+const FANGS={beast:['#fff3d2','#ffb45e','#e0532a','#ff7a3a'],frost:['#f4fdff','#9fe0ff','#2f86c8','#58b8f5'],venom:['#fbffd8','#cfe85a','#5f8f1e','#a8d83a'],hell:['#ffe9a8','#ff7a2a','#a8140c','#ff3a14']};
+const fangsOf=x=>FANGS[has(x,'chill')?'frost':has(x,'venom')?'venom':C[x.id].f==='hell'?'hell':'beast'];
+/* long thin sparks that fly out from a point */
+function needles(x,y,n,c,s=1){if(calm)return;n=amount(n);const L=Array.from({length:n},()=>{const a=R(0,6.283),v=R(180,520)*s;return{a,d:R(14,40)*s,v,l:R(.2,.42),s:R(9,24)*s}});add({n:n/2,max:.42,draw(k,g,dt){const t=k*.42;g.globalCompositeOperation='lighter';for(const q of L){const u=t/q.l;if(u>=1)continue;q.v*=Math.exp(-4*dt);q.d+=q.v*dt;g.save();g.translate(x,y);g.rotate(q.a);g.translate(q.d,0);g.globalAlpha=1-u*u;const l=q.s*(1-u*.5),w=l*.14;for(const[m,col]of[[1.7,c],[1,'#ffffff']]){g.fillStyle=col;g.beginPath();g.moveTo(l*m,0);g.lineTo(0,w*m);g.lineTo(-l*m,0);g.lineTo(0,-w*m);g.fill()}g.restore()}}})}
+/* one fang, root at 0,0, point down; bend curves it inwards */
+function fang(g,w,h,bend,c){const q=g.createLinearGradient(0,-h*.15,0,h);q.addColorStop(0,c[2]);q.addColorStop(.35,c[1]);q.addColorStop(1,c[0]);const path=m=>{g.beginPath();g.moveTo(0,-h*.16*m);g.bezierCurveTo(-w*.75*m,h*.05,-w*.6*m,h*.55,bend,h*m);g.bezierCurveTo(w*.6*m,h*.55,w*.75*m,h*.05,0,-h*.16*m)};
+  g.globalCompositeOperation='lighter';g.globalAlpha*=.4;g.fillStyle=c[3];path(1.22);g.fill();g.globalAlpha/=.4;g.globalCompositeOperation='source-over';g.fillStyle=q;path(1);g.fill();g.strokeStyle='#ffffffa0';g.lineWidth=1;g.beginPath();g.moveTo(-w*.2,h*.08);g.quadraticCurveTo(-w*.26,h*.5,bend*.8,h*.86);g.stroke()}
+/* upper and lower fangs: [place from the middle, length], the corner ones are the longest */
+const JAW=[[[.13,.42],[.38,.5],[.64,.68],[.92,1.12]],[[.16,.5],[.48,.56],[.82,.86]]];
+/* rows of glowing fangs open around a point and snap shut; resolves when they close */
+async function jaws(x,y,s=1,c=FANGS.beast,pw=1){const OPEN=.17,SHUT=.055,end=.56,w=47*s,gape=50*s,glow=glowSprite(c[3]);
+  add({n:14,max:end,draw(k,g){const t=k*end,o=t<OPEN?1-(1-t/OPEN)**3:t<OPEN+SHUT?1-((t-OPEN)/SHUT)**2:0,shut=t>=OPEN+SHUT,f=t<.06?t/.06:t>end-.17?(end-t)/.17:1,jit=shut&&!calm&&t<OPEN+SHUT+.09?R(-1.6,1.6)*s:0;g.translate(x+jit,y);g.globalAlpha=f*(.35+.3*(1-o));g.globalCompositeOperation='lighter';g.drawImage(glow,-w*1.7,-w*1.5,w*3.4,w*3);
+    for(const d of[0,1]){g.save();g.scale(1,d?-1:1);for(const[q,l]of[...JAW[d]].reverse())for(const e of[-1,1]){const h=l*44*s*(.6+.4*Math.min(1,t/.08));g.save();g.globalAlpha=f;g.translate(e*q*w,-gape*(.42+.62*o)-q*q*7*s*(d?-.4:1)+(d?5*s:0));g.rotate(-e*q*.13*(1-o*.4));fang(g,(d?12:12.5)*s*(.8+l*.28),h,-e*q*4*s,c);g.restore()}g.restore()}}});
+  await sleep((OPEN+SHUT)*(calm?2200:1000));sfx.snap();biteMarks(x,y,s,c);if(calm)return;
+  flash(x,y,c[3],95*s*Math.sqrt(pw),230);const n=pw>1.15?10:7;core(x,y,15*s*pw,c[3],210,n);needles(x,y,18*pw,c[1],s*Math.sqrt(pw));if(pw>1.25)ring(x,y,c[3],105*s,360,7*s)}
+/* where the fangs went in: marks that glow and fade */
+function biteMarks(x,y,s,c){add({n:3,max:1.5,draw(k,g){g.translate(x,y);const f=k<.5?1:(1-k)*2;for(const d of[0,1])for(const[q,l]of JAW[d])for(const e of[-1,1]){const X=e*q*46*s,Y=(d?1:-1)*(15-q*q*9)*s,z=(2.2+l*3)*s;g.globalCompositeOperation='source-over';g.globalAlpha=f*.8;g.fillStyle='#1a0505';g.beginPath();g.ellipse(X,Y,z*.62,z*1.25,-e*q*.2*(d?-1:1),0,7);g.fill();g.globalCompositeOperation='lighter';g.globalAlpha=f*(1-k)*.9;g.drawImage(glowSprite(c[3]),X-z*1.6,Y-z*1.6,z*3.2,z*3.2)}}})}
 
 /* ---- what a creature gathers before it strikes ---- */
 function charge(p,el,pw=1){if(calm)return;if(el==='storm')return crawl(p,330,'#7fe0ff',3);const L=[],fire=el==='fire';for(let i=amount(11*pw);i--;){const a=R(0,6.28),d=R(.5,.95)*(p.w||100);L.push({x:p.x+Math.cos(a)*d,y:p.y+Math.sin(a)*d,vx:-Math.cos(a)*d*4.6,vy:-Math.sin(a)*d*4.6,s:R(20,34)*pw,gr:-.5,life:R(.2,.3),dl:R(0,.08),a:.6})}puffs(L,fire?FLAME.slice(1).reverse():MIST,{drag:.6})}
