@@ -79,6 +79,7 @@ GitHub builds them for Windows and Mac after every change to the game and puts t
 | `public/js/rules.js` | Cards, heroes, campaign, rules and the computer opponent |
 | `public/js/fx.js` | Particle effects and sound |
 | `public/js/elements.js` | Fire, ice, lightning, holy light and bites |
+| `public/js/wild.js` | Water, nature, shadow and souls |
 | `public/js/marks.js` | Cracks, burns and frost on the cards that are hit, and splashes from card to card |
 | `public/js/legends.js` | Attacks of single legendary cards |
 | `public/js/build.js` | Deck builder |
