@@ -501,7 +501,7 @@ const facs=()=>[...new Set(Object.keys(C).filter(live).map(i=>C[i].f))];
 /* campaigns from before the acts: hand over the cards of the foes that are already beaten */
 function upgrade(){if(!S.hero||S.v===2)return;S.v=2;S.fresh=[];S.done=false;for(let i=0;i<Math.min(S.node,FOES.length);i++){const g=giftOf(i,[...S.deck,...S.spare]);S.spare.push(...g);S.fresh.push(...g)}S.fresh=[...new Set(S.fresh)];S.scene=S.node===10?'act2':null;if(S.battle)S.battle=null;if(S.loot){S.loot.gifts=null}save()}
 /* also from the settings, over any screen: that screen waits below and goes on where it was */
-async function playFilm(){const V=[...document.querySelectorAll('.view')];V.forEach(v=>v.inert=true);try{await Film.play()}catch(e){console.error('film',e)}V.forEach(v=>v.inert=false);score()}
+async function playFilm(now){const V=[...document.querySelectorAll('.view')];V.forEach(v=>v.inert=true);try{await Film.play(now)}catch(e){console.error('film',e)}V.forEach(v=>v.inert=false);score()}
 async function boot(d){S.v=0;if(d&&d.hero)S={...S,...d};else try{const j=JSON.parse(localStorage.getItem(KEY)||'null');if(j&&(!j.hero||HERO[j.hero]))S={...S,...j}}catch{}
   if(!S.hero)S.v=2;upgrade();if(!volKept&&S.snd===false)VOL.music=VOL.fx=0;
   layout();

@@ -16,5 +16,5 @@ const Settings=(()=>{
     const s=o.querySelector('.sets');s.oninput=e=>{set(e.target.dataset.k,e.target.value/100);paint()};s.onchange=e=>{if(e.target.dataset.k==='fx')sfx.card()};
     s.onclick=e=>{const b=e.target.closest('.seg [data-k]');if(!b||b.disabled)return;set(b.dataset.k,!!+b.dataset.v);sfx.click();paint()};
     const done=()=>{closeDlg();if(typeof back==='function')back()};
-    $('#n').onclick=()=>{sfx.click();done()};$('#sfilm').onclick=async()=>{closeDlg();await playFilm();curtain(400);open(back)}}
+    $('#n').onclick=()=>{sfx.click();done()};$('#sfilm').onclick=async()=>{closeDlg();await playFilm(true);curtain(400);open(back)}}
   return{get,set,open}})();
