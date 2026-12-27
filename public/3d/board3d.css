@@ -1,5 +1,5 @@
 /* The 3D board: the battle is drawn on #b3d, the elements of the 2D board stay in place, unseen, for targeting and for the effects */
-#b3d{position:absolute;inset:0;width:100%;height:100%;display:none}
+#b3d{position:absolute;inset:0;width:100%;height:100%;display:none;transition:opacity .3s}
 .b3 #b3d{display:block}
 .b3 .bgp{display:none}
 .b3 #stage{display:block;max-width:none}
