@@ -19,7 +19,7 @@ const C={
   sneak:{n:'Goblin Sneak',q:'You will miss him. And your purse.',f:'goblin',c:1,a:2,d:1,r:1,fx:'blade'},
   torch:{n:'Goblin Torchbearer',f:'goblin',c:2,a:2,d:2,tg:'any',on:[{o:'dmg',n:1,to:'t'}],r:1,fx:'fireball'},
   brute:{n:'Goblin Brute',q:'Counts his enemies. Up to one.',f:'goblin',c:3,a:4,d:3,r:1,fx:'slam'},
-  rider:{n:'Wolf Rider',f:'goblin',c:3,a:3,d:2,k:['charge'],r:1,fx:'bite'},
+  rider:{n:'Wolfback Raider',f:'goblin',c:3,a:3,d:2,k:['charge'],r:1,fx:'bite'},
   shaman:{n:'Goblin Shaman',f:'goblin',c:3,a:2,d:3,on:[{o:'buff',a:1,h:1,to:'tribe'}],r:2,fx:'bolt'},
   champion:{n:'Goblin Champion',f:'goblin',c:5,a:4,d:5,k:['cleave'],r:2,fx:'slam'},
   goblinking:{n:'Goblin King',f:'goblin',c:7,a:6,d:6,on:[{o:'summon',id:'sneak',n:2},{o:'buff',a:1,h:0,to:'tribe'}],r:3,fx:'slam'},
@@ -93,7 +93,7 @@ const C={
   /* Act II: dwarves, elves, ice and heaven. Act III: hell */
   miner:{n:'Deep Miner',f:'dwarf',c:1,a:1,d:2,on:[{o:'armor',n:2}],r:1,fx:'slam'},
   brewer:{n:'Barrel Brewer',f:'dwarf',c:2,a:2,d:2,on:[{o:'heal',n:2,to:'mine'}],r:1,fx:'slam'},
-  axeman:{n:'Ironbeard Axeman',f:'dwarf',c:3,a:4,d:2,k:['armored'],r:1,fx:'blade'},
+  axeman:{n:'Gatehall Axeman',f:'dwarf',c:3,a:4,d:2,k:['armored'],r:1,fx:'blade'},
   runesmith:{n:'Old Rune Smith',f:'dwarf',c:3,a:2,d:3,tg:'allyUnit',on:[{o:'buff',a:1,h:2,to:'t'}],r:2,fx:'hammer'},
   holdguard:{n:'Hold Guardian',f:'dwarf',c:4,a:2,d:5,k:['guard','armored'],r:2,fx:'hammer'},
   bombardier:{n:'Dwarven Bombardier',f:'dwarf',c:4,a:3,d:3,on:[{o:'dmg',n:3,to:'split'}],r:1,fx:'cannon'},
@@ -154,11 +154,11 @@ const C={
   hellfire:{n:'Hellfire',f:'spell',c:5,on:[{o:'dmg',n:3,to:'foes'},{o:'pay',n:2}],r:2},
   portal:{n:'Hell Gate',f:'spell',c:5,on:[{o:'summon',id:'hellhound',n:2}],r:2},
   renewal:{n:'Renewal',f:'spell',c:6,on:[{o:'raise',n:2},{o:'heal',n:4,to:'me'}],r:3},
-  blizzard:{n:'Blizzard',f:'spell',c:6,on:[{o:'dmg',n:2,to:'foes'},{o:'freeze',to:'foes'}],r:3},
+  blizzard:{n:'Smothering Snow',f:'spell',c:6,on:[{o:'dmg',n:2,to:'foes'},{o:'freeze',to:'foes'}],r:3},
   avalanche:{n:'Avalanche',f:'spell',c:7,on:[{o:'dmg',n:4,to:'foes'}],r:2},
   judgement:{n:'Judgement',f:'spell',c:8,on:[{o:'kill',to:'strongest'},{o:'dmg',n:3,to:'foes'}],r:3},
   /* bosses as cards: only in the campaign, once you have beaten them */
-  korgan:{n:'High Thane Korgan',f:'dwarf',c:8,a:6,d:8,k:['guard','armored'],on:[{o:'buff',a:1,h:1,to:'others'}],r:3,boss:1,fx:'hammer'},
+  korgan:{n:'High Thane Durmak',f:'dwarf',c:8,a:6,d:8,k:['guard','armored'],on:[{o:'buff',a:1,h:1,to:'others'}],r:3,boss:1,fx:'hammer'},
   elfqueen:{n:'Queen Vaeloria',f:'elf',c:8,a:5,d:8,k:['regrow'],on:[{o:'buff',a:1,h:2,to:'others'},{o:'heal',n:5,to:'me'}],r:3,boss:1,fx:'vine'},
   isgrim:{n:'Isgrim, King of Storms',f:'frost',c:9,a:7,d:8,k:['chill'],on:[{o:'dmg',n:2,to:'foes'},{o:'freeze',to:'foes'}],r:3,boss:1,fx:'icicle'},
   archangel:{n:'Archangel Valathiel',f:'heaven',c:10,a:8,d:8,k:['ward','drain'],on:[{o:'kill',to:'strongest'}],r:3,boss:1,fx:'fireblade'},
@@ -269,7 +269,7 @@ const RELIC={
 
 /* ---------- CAMPAIGN ---------- */
 const FOES=[
-  {id:'mother',gives:'slime acid bogslime ironslime sparks wisp',n:'Mother Ooze',place:'The Drowned Field',sky:'bog',hp:14,x:14,y:80,slip:.35,story:'Bog’s End lost its harvest, then its scarecrow, then the farmer. Something out in the flooded rows is still hungry.',line:'Glub.',
+  {id:'mother',gives:'slime acid bogslime ironslime sparks wisp',n:'Mother Ooze',place:'The Drowned Field',sky:'bog',hp:14,x:14,y:80,slip:.35,story:'Reedmarsh lost its harvest, then its scarecrow, then the farmer. Something out in the flooded rows is still hungry.',line:'Glub.',
     pow:{n:'Bud',c:2,on:[{o:'summon',id:'slimelet',n:1}]},deck:'slime*5 acid*2 bogslime*4 ironslime*2 slimelet*3'},
   {id:'torch',gives:'sneak torch brute rider raid whetstone',n:'Snikkit',art:'snikkit',place:'The Toll Bridge',sky:'cave',hp:21,x:17,y:58,slip:.25,story:'The old bridge has a new tollkeeper. He takes coin, boots, teeth, or whatever is left when his cousins are done.',line:'Toll’s gone up! Pay in fingers!',
     pow:{n:'Hurl Rock',c:2,tg:'any',on:[{o:'dmg',n:1,to:'t'}]},deck:'sneak*4 torch*3 rider*3 brute*3 raid*2 shaman*1'},
@@ -294,9 +294,9 @@ const FOES=[
     phase:{at:15,line:'ENOUGH. LET THE SKY FALL.',on:[{o:'dmg',n:2,to:'foesAll'},{o:'summon',id:'whelp',n:1}]},
     pow:{n:'Cinder',c:2,tg:'any',on:[{o:'dmg',n:1,to:'t'}]},deck:'whelp*2 whelp+*1 whelp++*1 frostdrake*1 frostdrake+*1 emberdragon*1 vharoth*1 firebolt*2 firebolt+*1 dragonbreath*1 ironslime+*1 minotaur+*2 brute+*1 sneak*2 kegger*1 torch*3 runt*3'},
   /* ----- Act II ----- */
-  {id:'borgrim',n:'Borgrim Blackbraid',place:'The Stone Gate',sky:'cave',board:'board',el:'steel',hp:40,cap:2,armor:4,x:10.5,y:82,slip:.02,gives:'miner axeman holdguard boarrider ale',story:'The dwarves closed their gate the day the mountain woke. Borgrim has not slept since, and he does not like visitors who smell of dragon.',line:'Gate’s shut. So will be your mouth.',trait:'Starts with 4 armor and an Ironbeard Axeman in play.',start:['axeman'],
+  {id:'borgrim',n:'Borgrim Blackbraid',place:'The Stone Gate',sky:'cave',board:'board',el:'steel',hp:40,cap:2,armor:4,x:10.5,y:82,slip:.02,gives:'miner axeman holdguard boarrider ale',story:'The dwarves closed their gate the day the mountain woke. Borgrim has not slept since, and he does not like visitors who smell of dragon.',line:'Gate’s shut. So will be your mouth.',trait:'Starts with 4 armor and an Gatehall Axeman in play.',start:['axeman'],
     pow:{n:'Brace',c:2,on:[{o:'armor',n:3}]},deck:'miner*3 brewer*2 axeman*2 axeman+*2 holdguard*2 holdguard+*1 boarrider*2 boarrider+*1 runesmith*2 bombardier*2 ale*2 spearman+*2 hammermaid*2'},
-  {id:'korgan',n:'High Thane Korgan',title:'King under the Peak',place:'The Burning Forge',sky:'fire',board:'board-hell',el:'fire',hp:64,cap:1,armor:6,x:13,y:42,boss:1,slip:.01,gives:'brewer runesmith bombardier hammermaid ballista runeblast moltengold korgan',story:'Seven kings forged this hall and none of them ever left it. Korgan sits on their anvils and has already picked the metal for your headstone.',line:'You will make a fine nail.',trait:'Starts with 6 armor and a Hold Guardian in play. Every third turn he gains 4 armor.',start:['holdguard'],every:{n:3,name:'Temper',on:[{o:'armor',n:4}]},
+  {id:'korgan',n:'High Thane Durmak',title:'Lord of the Burning Forge',place:'The Burning Forge',sky:'fire',board:'board-hell',el:'fire',hp:64,cap:1,armor:6,x:13,y:42,boss:1,slip:.01,gives:'brewer runesmith bombardier hammermaid ballista runeblast moltengold korgan',story:'Seven kings forged this hall and none of them ever left it. Durmak sits on their anvils and has already picked the metal for your headstone.',line:'You will make a fine nail.',trait:'Starts with 6 armor and a Hold Guardian in play. Every third turn he gains 4 armor.',start:['holdguard'],every:{n:3,name:'Temper',on:[{o:'armor',n:4}]},
     phase:{at:18,line:'STOKE THE FORGE!',on:[{o:'dmg',n:2,to:'foes'},{o:'summon',id:'axeman+',n:1}]},
     pow:{n:'Hammer Blow',c:2,tg:'any',on:[{o:'dmg',n:2,to:'t'}]},deck:'miner*2 miner+*1 brewer*2 axeman+*2 runesmith*1 runesmith+*1 holdguard+*2 bombardier*1 bombardier+*2 hammermaid*1 hammermaid+*1 boarrider+*1 ballista*2 korgan*1 runeblast*2 moltengold*2 runegolem*1'},
   {id:'sylwen',n:'Sylwen Greyleaf',place:'The Whispering Boughs',sky:'bog',board:'board-elf',el:'leaf',hp:54,cap:3,x:31.5,y:67,slip:.01,gives:'archer sprite owl arrowrain panther',story:'You never see the first arrow in this forest. It is the one that lands at your feet, as a courtesy. There is no second courtesy.',line:'That was the warning.',trait:'Starts with a Wood Elf Archer and a Bark Sprite in play.',start:['archer','sprite+'],
