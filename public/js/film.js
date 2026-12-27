@@ -181,7 +181,7 @@ function road(t){            // 1: the old road, through the ribs of something t
   /* the ribs have a world of their own, right in front of the lens */
   const S=[1700,956],N=view(S,[850,478,1700],[850,478,956],[0,0,K(t,[[0,.02],[7.7,.56,x=>x*(.6+.4*x)],[8.5,1.3,rush]])],[A<1?850:930,430]),q=A<1?.62:1;
   for(const[z,k]of[[2.2,.9],[1.62,1],[1.18,.94],[.84,1.04],[.6,1]]){const f=[.12,.13,.16,.20],w=z-N.m[2];if(w<.09)continue;const near=sm(.42,.12,w),fa=sm(.09,.2,w);
-    for(const d of[-1,1]){const s=600*k/z;G.spr(N,{i:'rib',p:[N.v[0]+d*(610*q-300)/z+d*0,N.v[1]+(300-s*z*.5+(d>0?18:0))/z,s*.9,s],z,flip:d>0,g:mix(z>1.3?1.05:.8,.16,near),tint:[.98,.95,.95],sat:.8,fog:f,a:fa,soft:near*3.4-.6,bot:.3})}
+    for(const d of[-1,1]){/* old bones: no two alike, leaning, dark against the mist */const o=Math.sin(z*9.7+d*2.3),s=600*k*(1+o*.13)/z;G.spr(N,{i:'rib',p:[N.v[0]+d*(610*q-300)/z+d*0,N.v[1]+(300-s*z*.5+(d>0?18:0))/z,s*.9,s],z,rot:o*.1-d*.03,flip:d>0,g:mix(z>1.3?.5:.3,.05,near),tint:[.95,.97,1.05],sat:.5,fog:f,a:fa,soft:near*3.4-.6,bot:.3})}
     if(z>.8)G.fog(N,{z:z-.04,s:420,c:[.2,.235,.29,.62],th:.3,v:[.05,0],y0:430+120/z,y1:430+330/z})}
   G.dot(V,{box:[200,-60,1500,1200],v:[-26,34,9,0],c:[.62,.66,.72],a:.55,px:[1.2,3.4],z:[.5,4],n:420});
   return{fade:sm(.0,2.2,t),bloom:.5,vig:.62,zb:.13*sm(7.95,8.47,t)}}
@@ -190,7 +190,7 @@ function crowned(t){         // 2: the bones are a mountain now, and a king knee
   const u=t-CUT[1],dn=K(t,[[CUT[1]+2.6,0],[CUT[1]+5.6,1]]);
   const V=view(MS,K(t,[[CUT[1],[1390,120,640]],[CUT[1]+2.9,[1385,135,710],line],[14.4,[1372,190,880]],[17,[1372,190,850],line]]),K(t,[[CUT[1],[1385,190,380]],[CUT[1]+2.9,[1385,200,400],line],[14.4,[1385,240,480]],[17,[1385,240,470],line]]),[K(t,[[CUT[1],-60],[17,40]]),0,K(t,[[CUT[1],0],[17,.5]])],[1385,205]);
   const o={s:MS,d:'mapz',z:[.12,.24],sat:.6,tint:[.95,.98,1.1],fire:0,con:.4,g:mix(.95,.5,dn),fog:[.12,.13,.17,.02],l:[[1300,40,520,mix(.5,.8,dn),[1,.72,.36]]]};
-  G.pic(V,{...o,i:'map'});G.pic(V,{...o,i:'cold',r:[850,0,850,480],fe:110,soft:mix(.01,2.4,dn)});
+  G.pic(V,{...o,i:'map'});G.pic(V,{...o,i:'cold',r:[850,0,850,480],fe:110,soft:mix(.7,2.4,dn)});
   G.fog(V,{z:7,s:150,c:[.72,.74,.8,.55],th:.43,v:[.03,.0],y0:60,y1:200});
   G.ray(V,{p:[1290,-120],an:.18,w:.55,r:760,z:6,c:[1,.74,.38,mix(.3,.6,dn)]});
   G.fog(V,{z:3.2,s:190,c:[.5,.46,.46,.6],th:.4,v:[.05,.0],y0:170,y1:330});

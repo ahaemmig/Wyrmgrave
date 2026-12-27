@@ -185,8 +185,9 @@ b.theme=async n=>{if(b.next===n)return;b.next=n;let A;/* dark for a moment inste
   for(const s of[-1,1]){const[o,z,t,own]=L.back;b.part(o,s*6.08,.02,-2.35,z,-s*t,o==='dragon'?-s:s,deco,src(own));
     const B=b.part('brazier',s*6.02,-.12,.02,.98,s*.5,1,deco);if(L.core)B.traverse(m=>{if(m.isMesh&&m.material.emissiveMap){m.material=m.material.clone();m.material.emissiveMap=grey(m.material.emissiveMap);m.material.emissive=C3(F)}});
     fl(s*6.02,.78,-.02,1.05,F,s*3);fl(s*6.02+.14,.74,.1,.72,F,s*3+5)}
-  for(const[o,x,y,z,k,t,own]of L.on)b.part(o,x,y,z,k,t,1,deco,src(own));
-  if(L.candle){const[x,,z,k,t]=L.candle,ca=Math.cos(t)*k,sa=Math.sin(t)*k;b.part('candles',x,0,z,k,t,1,deco);for(const[a,y,c,i]of[[-.118,.505,-.056,1],[.132,.355,-.096,2],[.042,.235,.134,3],[.247,.165,.079,4]])fl(x+a*ca+c*sa,y*k-.01,z-a*sa+c*ca,.17,L.core?F:'#ffb04a',i*7)}
+  /* narrow windows need the left side for the log */
+  const tight=innerWidth<1180;for(const[o,x,y,z,k,t,own]of L.on)if(!tight||x>0)b.part(o,x,y,z,k,t,1,deco,src(own));
+  if(L.candle&&!(tight&&L.candle[0]<0)){const[x,,z,k,t]=L.candle,ca=Math.cos(t)*k,sa=Math.sin(t)*k;b.part('candles',x,0,z,k,t,1,deco);for(const[a,y,c,i]of[[-.118,.505,-.056,1],[.132,.355,-.096,2],[.042,.235,.134,3],[.247,.165,.079,4]])fl(x+a*ca+c*sa,y*k-.01,z-a*sa+c*ca,.17,L.core?F:'#ffb04a',i*7)}
   /* the pictures of the board before are only needed again when it comes back */
   if(old&&old!==n&&LOADED[old])LOADED[old].then(q=>{for(const t of[q.m,q.k,q.e])t?.dispose()});
   if(b.on)b.step(0);show3()};

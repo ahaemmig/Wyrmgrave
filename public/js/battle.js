@@ -12,7 +12,7 @@ const upper=t=>t[0].toUpperCase()+t.slice(1);
 async function foeIntro(f){const art=foeArt(f),n=duel?safe(f.n):f.n,F=FOCUS[art]||[50,14];
   if(!f.boss){sfx.horn();return scene(`<div class="meet"><div class="plate"><i style="${pic(art,1)}"></i><div><small>${duel?`${HERO[f.id].n}, ${HERO[f.id].t}`:f.place}</small><h2>${n}</h2></div></div></div>`,1200)}
   setTimeout(()=>{if(document.querySelector('.lordly')){sfx.roar();shake(16)}},300);sfx.horn();
-  return scene(`<div class="lordly"><div class="wide" style="background-image:url(art/${f.board||'board'}.webp)"></div><div class="art" style="background-image:url(art/${art}.webp);background-position:50% ${Math.min(30,F[1])}%"></div><div class="txt"><small>${f.title?upper(f.title):f.place}</small><h2>${n}</h2><p>“${f.line}”</p></div></div>`,2820)}
+  return scene(`<div class="lordly"><div class="wide"><i style="background-image:url(art/${art}.webp)"></i></div><div class="art" style="background-image:url(art/${art}.webp);background-position:50% ${Math.min(30,F[1])}%"></div><div class="txt"><small>${f.title?upper(f.title):f.place}</small><h2>${n}</h2><p>“${f.line}”</p></div></div>`,2820)}
 /* an ordinary foe says his line when the first turn begins, not behind the first hand */
 hook('turn',s=>{if(s===0&&G.turn===1&&!duel&&!FOES[G.foe].boss)setTimeout(()=>{if(G?.turn===1&&!G.over)say(FOES[G.foe].line,3200)},calm?100:900)});
 

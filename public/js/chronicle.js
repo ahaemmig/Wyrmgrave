@@ -15,7 +15,8 @@ const Chronicle=(()=>{
   /* also fills the book for campaigns that are older than it */
   function sync(){load();const n=()=>K.met.size+K.beaten.size,was=n();if(S.hero&&HERO[S.hero]){const far=S.done?FOES.length:Math.min(S.node|0,FOES.length);FOES.forEach((f,i)=>{if(i<=far)K.met.add(f.id);if(i<far)K.beaten.add(f.id)});if(S.done)K.beaten.add('end:'+S.hero);
       for(const id of new Set(deckOf(HERO[S.hero].deck)))if(LORE.faction[C[id].f])K.met.add('people:'+C[id].f)}
-    if(n()!==was)keep();return K}
+    /* the first time the book opens on an older campaign, its pages are not news any more */
+    const old=!was&&S.node>0;if(old)for(const id of all())if(isNew(id))K.read.add(mark(id));if(n()!==was)keep();return K}
   const foeOf=id=>FOES.find(f=>f.id===id),owed=()=>Object.keys(LORE.king.owed).filter(i=>K.beaten.has(i));
   const cardsOf=f=>{const L=new Set(FOES.filter(x=>K.beaten.has(x.id)).flatMap(x=>x.gives.split(' ')));if(S.hero&&HERO[S.hero])for(const i of deckOf(HERO[S.hero].deck))L.add(i);return[...L].filter(i=>C[i]?.f===f).sort((a,b)=>C[a].c-C[b].c||C[a].n.localeCompare(C[b].n))};
   function knows(id){load();if(id==='names')return 2;if(id==='king')return owed().length?2:1;

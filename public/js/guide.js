@@ -8,7 +8,7 @@ const Guide=(()=>{
   /* ---------- hints ---------- */
   const me=()=>G.p[0],finger=()=>matchMedia('(pointer:coarse)').matches,nameOf=x=>C[x.id].n;
   const playable=()=>{const L=me().hand.filter(c=>canPlay(G,0,c));return L.find(c=>C[c.id].f!=='spell')||L[0]};
-  const guardOf=()=>me().b.some(ready)&&G.p[1].b.find(x=>has(x,'guard')&&!has(x,'veil'));
+  const guardOf=()=>me().b.some(ready)&&G.p[1].b.find(x=>x.h>0&&has(x,'guard')&&!has(x,'veil'));
   const fresh=()=>me().b.find(x=>x.sick&&!x.ice&&x.a>0&&!has(x,'charge')),twin=()=>me().b.find(x=>twins(G,0,x.u).length);
   /* on: the thing it speaks of, or nothing while its moment has not come. note: it only tells, nobody has to act.
      The first one in this order that is due and not known yet is shown. All of them stay under 90 letters. */
@@ -36,7 +36,7 @@ const Guide=(()=>{
   /* its moment is over: only playing and attacking are worth saying a second time */
   function past(k){if(HINT[k].again&&!seen.has(k)&&!told[k])told[k]=1;else learn(k);if(k===cur)cur=''}
   function step(){if(!first()){cur='';return shut()}watch();if(cur&&seen.has(cur))cur='';if(!calmNow())return shut();if(cur&&!HINT[cur].on())past(cur);
-    const k=cur||next();if(!k)return shut();if(k===cur&&open)return;shut();if(!wait)wait=setTimeout(()=>{wait=0;if(!calmNow())return;const k=cur&&HINT[cur].on()?cur:next();if(k)show(k)},cur?160:420)}
+    const k=cur||next();if(!k)return shut();if(k===cur&&open)return;shut();if(!wait)wait=setTimeout(()=>{wait=0;if(!calmNow())return;const k=cur&&HINT[cur].on()?cur:next();if(k)show(k)},cur?160:650)}
   function shut(){clearTimeout(wait);wait=0;if(!open)return;open=false;cancelAnimationFrame(raf);box.classList.remove('on');line.classList.remove('on')}
   function show(k){if(!box?.isConnected)build();if(k!==cur||!since){since=performance.now()}cur=k;open=true;box.dataset.k=k;const t=HINT[k].t();box.firstChild.textContent=t;$('#ghok').hidden=!HINT[k].note;pos=null;sig='';placed=0;frame();box.classList.add('on');line.classList.add('on')}
   const T0=()=>2600+46*box.firstChild.textContent.length;
@@ -51,7 +51,7 @@ const Guide=(()=>{
     const s=O.map(o=>o.slice(0,4).map(v=>Math.round(v/6)).join()).join('|')+w+h+W+H+Math.round(r.left/6)+','+Math.round(r.top/6);if(s===sig)return;const now=performance.now();if(pos&&now-placed<180)return;sig=s;placed=now;
     const cx=r.left+r.width/2,cy=r.top+r.height/2,cost=(x,y)=>{let v=0;for(const o of O){const a=Math.min(x+w,o[2])-Math.max(x,o[0]),b=Math.min(y+h,o[3])-Math.max(y,o[1]);if(a>0&&b>0)v+=o[4]+a*b*.4}
         const gx=Math.max(x-r.right,r.left-x-w,0),gy=Math.max(y-r.bottom,r.top-y-h,0),g=Math.hypot(gx,gy);if(g<30)v+=(30-g)*60;v+=g*3+Math.abs(x+w/2-cx)*.6+Math.abs(y+h/2-cy)*.3;return v},
-      cross=(x,y)=>{let n=0;const px=Math.max(x,Math.min(x+w,cx)),py=Math.max(y,Math.min(y+h,cy));for(let i=1;i<8;i++){const a=px+(cx-px)*i/8,b=py+(cy-py)*i/8;if(O.some(o=>!o[5]&&a>o[0]&&a<o[2]&&b>o[1]&&b<o[3]))n++}return n*480};
+      cross=(x,y)=>{let n=0;const px=Math.max(x,Math.min(x+w,cx)),py=Math.max(y,Math.min(y+h,cy));for(let i=1;i<8;i++){const a=px+(cx-px)*i/8,b=py+(cy-py)*i/8;if(O.some(o=>!o[5]&&a>o[0]&&a<o[2]&&b>o[1]&&b<o[3]))n++}return n*900};
     let best=null;for(let y=8;y<=H-h-8;y+=10)for(let x=8;x<=W-w-8;x+=12){let v=cost(x,y);if(best&&v>=best.v)continue;v+=cross(x,y);if(!best||v<best.v)best={x,y,v}}
     if(!best)best={x:8,y:8,v:0};if(pos&&cost(pos.x,pos.y)+cross(pos.x,pos.y)<best.v+260)return;pos=best;box.style.translate=`${pos.x}px ${pos.y}px`}
   /* the arrow from the plate to its thing, drawn anew in every frame because the thing may move */
@@ -76,7 +76,7 @@ const Guide=(()=>{
       if(T.mana>=6&&T.mana/T.turns>=1.2)say(3+T.mana/T.turns,T.power>=3?`You left ${T.mana} mana unspent. ${pow.n} alone could have been used in ${T.power} more turns.`:`You left ${T.mana} mana unspent that your cards could have used.`);
       if(T.idle>=3)say(2.5+T.idle*.4,`Your creatures passed up ${T.idle} attacks they could have made.`);
       if(T.face>=14&&guards<3)say(3+T.face/12,`Creatures struck you for ${T.face} damage. Your deck has ${guards?guards>1?guards+' Guards':'one Guard':'no Guard'} to stand in their way.`);
-      if(dear>1)say(2+dear,`You fell with ${dear} cards in hand that cost more than your ${p.cap} mana. Cheaper cards would have come in time.`);
+      if(dear>1&&p.cap>2)say(2+dear,`You fell with ${dear} cards in hand that cost more than your ${p.cap} mana. Cheaper cards would have come in time.`);
       if(cre<n*.45)say(4,`Only ${cre} of your ${n} cards are creatures. More of them would hold the line.`);
       if(S.fresh?.length>2)say(3.6,`${S.fresh.length} new cards wait in your collection, and you have not looked at them yet.`);
       const r=[...new Set(D)].find(i=>rankOf(i)===1&&D.filter(x=>x===i).length>1&&n>MIN);if(r&&f.fuses)say(3.2,`${f.n} fuses creatures. You can do the same: you own two copies of ${C[r].n}.`);

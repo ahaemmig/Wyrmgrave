@@ -70,3 +70,4 @@
 /* very small phones: one picture less */
 @media(max-width:700px) and (max-height:600px) and (orientation:portrait){.gf .g,.gu .three{display:none}.gf,.gu{--c:min(26vw,14vh)}}
 @media(max-width:700px),(max-height:520px){.gt .card .tx{display:none}}/* too small to read, the picture says enough */
+@media(min-width:1700px) and (min-height:900px){#ov .gx p,.gk div{font-size:var(--t-l)}.gp figcaption,.gt li span{font-size:var(--t-m)}#gbp{height:min(62vh,760px)}.gx{margin-top:-10px}}
