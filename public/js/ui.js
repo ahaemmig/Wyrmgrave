@@ -54,13 +54,13 @@ const pic=(i0,tok)=>{const id=base(i0),f=FOCUS[id]||[50,14,118];return`backgroun
 const mark=t=>t.replace(/\b(Guard|Charge|Ward|Drain|Venom|Frenzy|Cleave|Arcane|Freeze|Undying|Harvest|Veil|Surge|Arc|Rage|Armored|Regrow|Chill|Arrival:|Last breath:|End of your turn:)/g,'<b>$1</b>');
 function cardHTML(id,x){const c=C[id],T=cardText(id),n=T.join(' ').length;
   const cls=(v,b)=>v>b?'up':v<b?'dn':'';
-  return`<div class="card f-${c.f} r${c.r||1}${c.rk?' k'+c.rk:''}"><div class="pic" style="${pic(id)}"></div><div class="frm" style="background-image:url(art/frame-${c.f}.webp)"></div><div class="cost">${IC.gem}<b>${c.c}</b></div><div class="nm ${c.n.length>19?'long xl':c.n.length>13?'long':''}"><b>${c.n}</b></div><div class="fac">${IC[c.f]}</div>${c.rk?`<div class="sheen"></div><div class="stars">${IC.star.repeat(c.rk)}</div>`:c.tok?'':'<div class="gem"></div>'}<div class="tx ${n>62?'sm':''}">${T.map(t=>`<p>${mark(t)}</p>`).join('')||`<p class="q">${c.q||''}</p>`}</div><div class="ty"><span>${FACTION[c.f]}</span></div>${c.f==='spell'?'':`<div class="st at">${IC.sword}<b class="${x?cls(x.a,c.a):''}">${x?x.a:c.a}</b></div><div class="st df">${IC.shield}<b class="${x?(x.h<x.m?'dn':cls(x.h,c.d)):''}">${x?x.h:c.d}</b></div>`}</div>`}
+  return`<div class="card f-${c.f} r${c.r||1}${c.rk?' k'+c.rk:''}" data-card="${id}"><div class="pic" style="${pic(id)}"></div><div class="frm" style="background-image:url(art/frame-${c.f}.webp)"></div><div class="cost">${IC.gem}<b>${c.c}</b></div><div class="nm ${c.n.length>19?'long xl':c.n.length>13?'long':''}"><b>${c.n}</b></div><div class="fac">${IC[c.f]}</div>${c.rk?`<div class="sheen"></div><div class="stars">${IC.star.repeat(c.rk)}</div>`:c.tok?'':'<div class="gem"></div>'}<div class="tx ${n>62?'sm':''}">${T.map(t=>`<p>${mark(t)}</p>`).join('')||`<p class="q">${c.q||''}</p>`}</div><div class="ty"><span>${FACTION[c.f]}</span></div>${c.f==='spell'?'':`<div class="st at">${IC.sword}<b class="${x?cls(x.a,c.a):''}">${x?x.a:c.a}</b></div><div class="st df">${IC.shield}<b class="${x?(x.h<x.m?'dn':cls(x.h,c.d)):''}">${x?x.h:c.d}</b></div>`}</div>`}
 
 /* ---------- SAVED STATE ---------- */
 const KEY='wyrmgrave-1';
 let S={v:2,hero:null,node:0,deck:[],spare:[],relics:[],fresh:[],scene:null,skill:null,snd:true,done:false,battle:null,loot:null};
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch{}};
-const show=id=>{document.querySelectorAll('.view').forEach(v=>v.classList.toggle('on',v.id===id));$('#app').dataset.v=id;closeVol();score()};
+const show=id=>{document.querySelectorAll('.view').forEach(v=>v.classList.toggle('on',v.id===id));$('#app').dataset.v=id;closeVol();score();tell('screen',id)};
 function dialog(html){const o=$('#ov');o.innerHTML=`<div class="box panel">${html}</div>`;o.classList.add('on');o.scrollTop=0;const b=o.querySelector('button');b&&b.focus({preventScroll:true});return o}
 const closeDlg=()=>$('#ov').classList.remove('on');
 
@@ -173,7 +173,7 @@ function render(){if(!G)return;if(LAY.W<900&&LAY.n!==Math.max(4,G.p[0].b.length,
   const pw=$('#pow'),cp=G.act===0&&!busy&&!G.over&&canPow(G,0);pw.classList.toggle('can',cp&&sel?.k!=='pow');pw.classList.toggle('used',!canPow(G,0));pw.classList.toggle('picked',sel?.k==='pow');
   const V=valid();$('#stage').classList.toggle('aim',V.length>0);document.querySelectorAll('#stage [data-t]').forEach(e=>{const t=isH(e.dataset.t)?e.dataset.t:+e.dataset.t,on=V.includes(t);e.classList.toggle('tgt',on);e.classList.toggle('mine',on&&sideOf(G,t)===0);e.classList.toggle('picked',sel?.k==='unit'&&sel.u===t)});
   const mine=G.act===0&&!busy&&!G.over,left=mine&&(G.p[0].hand.some(c=>canPlay(G,0,c))||cp||G.p[0].b.some(ready));const b=$('#end');b.disabled=G.act!==0||!!G.over;b.textContent=G.act===0?'End turn':'Enemy turn';b.classList.toggle('go',mine&&!left);
-  if(mine)hint()}
+  if(mine)hint();tell('render')}
 function hint(t){const h=$('#hint');if(t!=null){h.textContent=t;return}
   if(!sel){h.textContent=G.p[1].b.some(x=>has(x,'guard'))&&G.p[0].b.some(ready)?'Guards must be attacked first.':'';return}
   if(sel.k==='unit'){const t=twins(G,0,sel.u).length,r=ready(findU(G,sel.u).x);h.textContent=t&&r?'Attack, or choose its twin to fuse.':t?'Choose its twin to fuse them.':'Choose what to attack.'}else if(sel.k==='pow')h.textContent=powOf(G,0).txt;
@@ -327,7 +327,7 @@ const FX={
   async steal(s){if(s===1)hint(`${foeInfo().n} steals a card from your hand.`);sfx.coin();render();await sleep(260)},
   async halo(s){const p=at('h'+s);sfx.choir();beam(p.x,p.y,'#fff0b0',150);feathers(p.x,p.y,20);ring(p.x,p.y,'#ffe9a8',220,700,14);hint('The Broken Halo saves you.');render();await sleep(900)},
   async power(s,w){const e=s?heroEl(1):$('#pow');sfx.click();e.animate([{transform:'none'},{transform:'scale(1.22)',filter:'brightness(1.7)'},{transform:'none'}],{duration:320});if(s)hint(`${foeInfo().n} uses ${w.name||w.n}.`);await sleep(220)},
-  async turn(s){render();sfx.turn();if(s===0)await banner('Your turn',850);else hint(`${foeInfo().n} is thinking.`)},
+  async turn(s){render();tell('turn',s);sfx.turn();if(s===0)await banner('Your turn',850);else hint(`${foeInfo().n} is thinking.`)},
   async phase(p){say(p.line,3200);sfx.roar();const h=mid(heroEl(1));flash(h.x,h.y,'#ff4a2a',320,700);ring(h.x,h.y,'#ff6a36',innerWidth*.6,900,18);burst(h.x,h.y,'rage',60,1.6);shake(18);await sleep(900)},
   async over(r){render();music(null,.5);const s=r==='win'?1:0,e=heroEl(s),p=mid(e);sfx.heavy();for(let i=0;i<4;i++){burst(p.x+R(-40,40),p.y+R(-40,40),i%2?'fire':'dust',26,1.3);jolt(e,14);shake(14);sfx.hit();await sleep(190)}flash(p.x,p.y,'#ffcf7a',420,700);ring(p.x,p.y,'#ffcf7a',500,900,20);e.animate([{transform:'none',opacity:1},{transform:'scale(1.3) rotate(8deg)',opacity:0,filter:'brightness(3)'}],{duration:460,fill:'forwards'});await sleep(620)},
   /* the attack itself: wind up, strike in the creature's own style, recoil */
@@ -382,8 +382,8 @@ Object.assign(FX,{
 const liveFX=id=>new Proxy(FX,{get:(o,k)=>async(...a)=>{if(on(id))return o[k](...a);if(k==='attack')return a[2]()}});
 
 /* ---------- BATTLE FLOW ---------- */
-function openBattle(){runId++;sel=null;show('battle');buildBars();E=makeEngine(G,liveFX(runId));$('#ban').innerHTML='';$('#reveal').innerHTML='';hint('');layout()}
-async function startBattle(i){closeDlg();if(S.deck.length<MIN||S.deck.length>MAX){dialog(`<h2>Your deck is not ready</h2><p>It needs ${MIN} to ${MAX} cards and has ${S.deck.length}.</p><div class="rowb"><button class="btn" id="y">Change the deck</button><button class="btn alt" id="n">Close</button></div>`);$('#y').onclick=()=>{closeDlg();goDeck()};$('#n').onclick=closeDlg;return}G=newBattle(S.hero,S.deck,S.relics,i,S.skill);busy=true;S.battle=null;openBattle();const id=runId,f=FOES[i];sfx.horn();say(f.line,2600);await banner(f.n,1500);if(!on(id))return;mulligan(id)}
+function openBattle(){runId++;sel=null;show('battle');buildBars();E=makeEngine(G,liveFX(runId));$('#ban').innerHTML='';$('#reveal').innerHTML='';hint('');layout();tell('battle',G.foe??null)}
+async function startBattle(i){closeDlg();if(S.deck.length<MIN||S.deck.length>MAX){dialog(`<h2>Your deck is not ready</h2><p>It needs ${MIN} to ${MAX} cards and has ${S.deck.length}.</p><div class="rowb"><button class="btn" id="y">Change the deck</button><button class="btn alt" id="n">Close</button></div>`);$('#y').onclick=()=>{closeDlg();goDeck()};$('#n').onclick=closeDlg;return}G=newBattle(S.hero,S.deck,S.relics,i,S.skill);busy=true;S.battle=null;openBattle();const id=runId,f=FOES[i];await foeIntro(f);if(!on(id))return;mulligan(id)}
 function mulligan(id){const h=G.p[0].hand,out=new Set();const d=dialog(`<h2>Your first hand</h2><p>Tap the cards you want to replace.</p><div class="pickrow ${h.length>4?'four five':h.length>3?'four':''}">${h.map(c=>`<button data-u="${c.u}">${cardHTML(c.id)}</button>`).join('')}</div><button class="btn" id="n">Keep this hand</button>`);
   d.querySelector('.pickrow').onclick=e=>{const b=e.target.closest('[data-u]');if(!b)return;const u=+b.dataset.u;sfx.card();out.has(u)?out.delete(u):out.add(u);b.classList.toggle('x');$('#n').textContent=out.size?`Replace ${out.size} and begin`:'Keep this hand'};
   $('#n').onclick=async()=>{closeDlg();if(duel)return duelKeep([...out]);const p=G.p[0];if(out.size){const back=p.hand.filter(c=>out.has(c.u));p.hand=p.hand.filter(c=>!out.has(c.u));for(let i=0;i<back.length;i++)p.hand.push(p.deck.pop());p.deck.push(...back);shuffle(p.deck);render()}await E.begin(0);if(!on(id))return;busy=false;S.battle=G;save();render()}}
@@ -394,7 +394,7 @@ async function endTurn(){if(busy||!G||G.over||G.act!==0)return;if(duel){sfx.clic
   if(!on(id))return;busy=false;if(G.over)return finish();S.battle=G;save();render()}
 function leave(){if(G)G.over='left';runId++;busy=false;sel=null;S.battle=null;save();goMap()}
 $('#bmenu').onclick=()=>{if(duel)return duelMenu();dialog('<h2>Paused</h2><div class="rowb"><button class="btn" id="n">Keep fighting</button><button class="btn alt" id="h">How to play</button><button class="btn alt" id="y">Give up battle</button></div>');$('#n').onclick=closeDlg;$('#h').onclick=howTo;$('#y').onclick=()=>{closeDlg();leave()}};
-function finish(){const i=G.foe,f=FOES[i],won=G.over==='win';setTimeout(()=>{if(!MUS.want)music(won?'road':'title')},won?1800:2600);runId++;busy=true;S.battle=null;
+function finish(){const i=G.foe,f=FOES[i],won=G.over==='win';setTimeout(()=>{if(!MUS.want)music(won?'road':'title')},won?1800:2600);runId++;busy=true;S.battle=null;tell(won?'won':'lost',i);
   if(!won){save();sfx.lose();const o=dialog(`<h2>You have fallen</h2><p>${f.n} holds ${f.place}. Your cards and relics are safe. Try again, or change your deck first.</p><div class="rowb"><button class="btn" id="y">Fight again</button><button class="btn alt" id="d">Change my deck</button><button class="btn alt" id="n">Back to map</button></div>`);$('#y').onclick=()=>startBattle(i);$('#d').onclick=()=>{closeDlg();goDeck(i)};$('#n').onclick=()=>{closeDlg();goMap()};return}
   sfx.win();if(i===S.node&&!S.done){S.node++;const own=[...S.deck,...S.spare];S.loot={foe:i,gifts:giftOf(i,own),cards:spoils(i,[...own,...giftOf(i,own)],S.hero),relics:f.boss?shuffle(Object.keys(RELIC).filter(r=>!S.relics.includes(r))).slice(0,3):[]};S.scene={9:'act2',19:'act3',27:'end'}[i]||null;if(i===FOES.length-1)S.done=true}else if(i<S.node||S.done)S.loot={foe:i,again:1,cards:spoils(i,[...S.deck,...S.spare],S.hero).slice(0,2),relics:[]};save();
   if(S.loot&&(S.loot.cards.length||S.loot.gifts?.length))lootStep();else{S.loot=null;save();dialog(`<h2>Victory</h2><p>${f.n} is beaten again.</p><button class="btn" id="n">Back to map</button>`);$('#n').onclick=()=>{closeDlg();goMap()}}}

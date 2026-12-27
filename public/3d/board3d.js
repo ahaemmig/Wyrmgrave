@@ -11,6 +11,7 @@ const ZR=[1.24,-1.2],ZH=[2.52,-2.58],SIDE=4.75,FAR=-3.42,NEAR=4.6;
 /* cards far from the camera stand up more, or they would look squashed; so they also lie higher */
 const tiltAt=z=>clamp(TILT+(.4-z)*.119,TILT,.42),restAt=z=>REST+(Math.sin(tiltAt(z))-Math.sin(TILT))*.58;
 const b={on:false,ready:false,want:true,ms:16,quality:2};
+b.set=v=>{b.want=!!v;if(b.btn)b.btn.textContent=b.want?'2D':'3D';layout()};
 let gl,scene,cam,rest,root,W=1,H=1,time=0,last=0,raf=0,wood,backT,glowT,hemi,key;
 const objs=new Map(),fires=[],pool=[],shards=[],ground=new Map(),flyers=[];
 const C3=c=>new T.Color(c);
@@ -293,7 +294,7 @@ async function init(){const A=$('#battle'),c=canvas(1,1);c.id='b3d';const s=docu
   gl.toneMapping=T.ACESFilmicToneMapping;gl.toneMappingExposure=1.05;gl.shadowMap.enabled=true;gl.shadowMap.type=T.PCFShadowMap;scene=new T.Scene();root=new T.Group();scene.add(root);cam=new T.PerspectiveCamera(FOV,1.6,.5,60);rest=cam.clone();b.gl=gl;b.scene=scene;b.objs=objs;b.cam=()=>cam;b.px=px;
   c.addEventListener('webglcontextlost',e=>{e.preventDefault();b.want=false;layout()});
   try{await build()}catch(e){b.failed=String(e);console.warn('3D board:',e);return}
-  b.ready=true;$('#battle .corner').prepend(t);t.onclick=()=>{b.want=!b.want;t.textContent=b.want?'2D':'3D';layout()};layout();if(!b.manual)raf=requestAnimationFrame(loop);
+  b.ready=true;$('#battle .corner').prepend(t);b.btn=t;t.textContent=b.want?'2D':'3D';t.onclick=()=>b.set(!b.want);layout();if(!b.manual)raf=requestAnimationFrame(loop);
   /* the first card would stutter otherwise */
   try{await gl.compileAsync(scene,cam)}catch{}}
 b.init=init;return b})();

@@ -1,6 +1,7 @@
 /* ---------- EFFECTS: particles on one canvas, plus sound made in the browser ---------- */
 const $=s=>document.querySelector(s);
-const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
+/* calm: few movements, from the system's setting or the game's own */
+let calm;const setCalm=v=>{calm=!!v;document.documentElement.classList.toggle('calm',calm)};setCalm(matchMedia('(prefers-reduced-motion:reduce)').matches);
 const sleep=ms=>new Promise(r=>setTimeout(r,calm?ms*.45:ms));
 const R=(a,b)=>a+Math.random()*(b-a);
 const cv=$('#fx'),cx=cv.getContext('2d');let parts=[],raf=0,lastT=0,DPR=1;
