@@ -3,6 +3,7 @@
 const dgram = require('dgram');
 const os = require('os');
 const { HERO } = require('../public/js/rules.js');
+const { isVersion } = require('../public/js/version.js');
 
 const PORT = 34783;
 const ID = Array.from({ length: 12 }, () => (Math.random() * 16 | 0).toString(16)).join('');
@@ -43,7 +44,7 @@ function read(buf, from) {
   if (!Number.isInteger(m.port) || m.port < 1 || m.port > 65535 || !Array.isArray(m.rooms)) return null;
   const url = `http://${from}:${m.port}`;
   return { id: m.id, rooms: m.rooms.slice(0, 8).filter(r => r && /^[A-Z]{4}$/.test(r.code) && Object.hasOwn(HERO, r.hero)).map(r => ({
-    code: r.code, hero: r.hero, rule: [0, 1, 2].includes(r.rule) ? r.rule : r.own ? 2 : 0, url, name: String(r.name ?? '').replace(/[\u0000-\u001f<>&"'`]/g, '').slice(0, 16) || 'Stranger' })) };
+    code: r.code, hero: r.hero, rule: [0, 1, 2].includes(r.rule) ? r.rule : r.own ? 2 : 0, v: isVersion(r.v) ? r.v : '', url, name: String(r.name ?? '').replace(/[\u0000-\u001f<>&"'`]/g, '').slice(0, 16) || 'Stranger' })) };
 }
 function listen(changed) {
   deaf();

@@ -13,19 +13,21 @@
 <main id="app">
   <section class="view" id="title"><div class="bgp"></div>
     <div class="in"><h1>Wyrmgrave</h1><p>The mountain has woken, and it wants the road between. Build a deck, beat ten foes and climb to the dragon.</p>
-      <div class="row"><button class="btn" id="bgo">Begin campaign</button><button class="btn alt" id="bnew" hidden>New campaign</button><button class="btn alt" id="bduel" hidden>Play against others</button><button class="btn alt" id="bhow">How to play</button><button class="btn alt" id="bquit" hidden>Quit</button></div></div>
+      <div class="row"><button class="btn" id="bgo">Begin campaign</button><button class="btn alt" id="bnew" hidden>New campaign</button><button class="btn alt" id="bduel" hidden>Play against others</button><button class="btn alt" id="bhow">How to play</button><button class="btn alt" id="bquit" hidden>Quit</button></div>
+      <div class="panel" id="news" role="status" hidden><b id="newst"></b><span>Close the game and install the new version over this one. Your campaign and decks stay.</span><div class="row"><button class="btn gold" id="newsget">Download</button><button class="btn alt" id="newsno">Later</button></div></div></div>
+    <div id="ver"></div>
     <div class="corner"><button class="ico snd" aria-label="Sound"></button></div></section>
   <section class="view" id="heroes"><div class="in"><h2>Who takes the road?</h2><div class="hs" id="hs"></div><button class="btn alt" id="hback">Back</button></div></section>
   <section class="view" id="map"><div class="wrap"><div class="mtop"><button class="ico" id="mhome" aria-label="Title screen"></button><button class="btn alt" id="mdeck">Deck</button><button class="ico snd" aria-label="Sound and music"></button><div class="relics" id="mrel"></div></div>
       <div class="land"><div id="land"></div><div id="mact"></div></div><aside class="dos" id="dos"></aside></div></section>
   <section class="view" id="scene"><div class="bgp"></div><div class="sct" id="sct"></div></section>
-  <section class="view" id="duel"><div class="in"><header><h2>Duel</h2><button class="btn alt" id="lback">Back</button></header>
+  <section class="view" id="duel"><div class="in"><header><h2>Duel</h2><button class="btn alt" id="lback">Back</button></header><p id="lerr" role="alert"></p>
     <div class="cols"><div class="mine panel"><label for="lname">Your name</label><input id="lname" maxlength="16" autocomplete="nickname" spellcheck="false">
       <h3>Hero</h3><div class="lh" id="lheroes"></div><p id="labout"></p>
       <h3>Deck</h3><div class="seg" id="ldeck"></div><div class="row2"><button class="link" id="lshow">Look at the cards</button><button class="link" id="ledit" hidden>Change this deck</button></div></div>
       <div class="open panel"><h3>Open games</h3><div id="lrooms"></div><div class="addr"><b id="laddrt">Other players join at</b><div id="laddr"></div></div>
         <form class="addr" id="lfind" hidden><label for="lto">Game not in the list?</label><p>Type the address that the other player sees here.</p><div class="findrow"><input id="lto" placeholder="192.168.1.20:3000" autocomplete="off" spellcheck="false" maxlength="80"><button class="btn alt">Connect</button></div><button type="button" class="link" id="lhome" hidden>Back to my own games</button></form></div>
-      <div class="host panel"><h3>Your game</h3><div class="seg" id="lrule" role="group" aria-label="Allowed decks"></div><p id="lruletxt"></p><button class="btn" id="lopen">Open a game</button></div></div><p id="lerr" role="alert"></p></div></section>
+      <div class="host panel"><h3>Your game</h3><div class="seg" id="lrule" role="group" aria-label="Allowed decks"></div><p id="lruletxt"></p><button class="btn" id="lopen">Open a game</button></div></div></div></section>
   <section class="view" id="build"><div class="in"><header><h2 id="btitle">Your campaign deck</h2><input id="bname" maxlength="24" aria-label="Name of the deck" autocomplete="off" spellcheck="false"><div class="tabs"><button data-tab="all" aria-pressed="true">Cards</button><button data-tab="mine" aria-pressed="false">Deck <span id="btabn"></span></button></div><button class="btn" id="bdone">Done</button></header>
     <div class="bcols"><div class="bleft"><div class="filt"><div class="chips" id="bfac"></div><div class="frow"><div class="chips" id="bcost"></div><input id="bfind" type="search" placeholder="Search name or effect" aria-label="Search cards"></div></div><p id="bnone" hidden>No card fits. Change the filters.</p><div class="bgrid" id="bgrid"></div></div>
       <aside class="bright panel"><div class="bhero"><i id="bpic"></i><div><h3 id="bhn"></h3><p id="bhp"></p></div></div><div class="bstat"><b id="bcount"></b><span id="bleg"></span></div><div id="bcurve" aria-hidden="true"></div>
@@ -37,6 +39,7 @@
   <div id="ov" role="dialog" aria-modal="true"></div>
 </main>
 <canvas id="fx" aria-hidden="true"></canvas>
+<script src="js/version.js"></script>
 <script src="js/rules.js"></script>
 <script src="js/fx.js"></script>
 <script src="js/elements.js"></script>

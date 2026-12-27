@@ -1,4 +1,6 @@
-# Builds the installers for Windows and Mac and puts them on the releases page
+# Builds the installers for Windows and Mac and puts them on the releases page.
+# Every release needs its own version number. It appears only when both installers are ready,
+# so the "latest" download links always work for both.
 name: Build the installer
 on:
   push:
@@ -6,12 +8,19 @@ on:
     paths: [desktop/**, server/**, public/**, server.js, package.json, package-lock.json, .github/workflows/installer.yml]
   workflow_dispatch:
 permissions:
-  contents: write
+  contents: read
 concurrency:
   group: installer
-  cancel-in-progress: true
+  cancel-in-progress: false
 jobs:
+  version:
+    name: Version number
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: node tools/version.js check
   build:
+    needs: version
     name: ${{ matrix.name }}
     strategy:
       fail-fast: false
@@ -33,11 +42,36 @@ jobs:
           app="$(find dist -maxdepth 2 -name Wyrmgrave.app | head -1)"
           codesign --verify --deep --strict "$app"
           lipo -archs "$app/Contents/MacOS/Wyrmgrave"
-      - name: Put it on the releases page
-        shell: bash
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ${{ matrix.file }}
+          path: dist/${{ matrix.file }}
+          if-no-files-found: error
+          retention-days: 3
+          compression-level: 0
+          overwrite: true
+
+  publish:
+    name: Releases page
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          path: installers
+          merge-multiple: true
+      - name: Put both installers on the releases page
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           tag="v$(node -p "require('./package.json').version")"
-          gh release view "$tag" >/dev/null 2>&1 || gh release create "$tag" --target "$GITHUB_SHA" --title "Wyrmgrave $tag" --notes "Windows: Wyrmgrave-Setup.exe. Mac: Wyrmgrave-Mac.dmg." || gh release view "$tag" >/dev/null
-          gh release upload "$tag" "dist/${{ matrix.file }}" --clobber
+          files=(installers/Wyrmgrave-Setup.exe installers/Wyrmgrave-Mac.dmg)
+          if gh release view "$tag" >/dev/null 2>&1; then
+            gh release upload "$tag" "${files[@]}" --clobber
+            gh release edit "$tag" --draft=false --latest
+          else
+            gh release create "$tag" "${files[@]}" --target "$GITHUB_SHA" --latest --title "Wyrmgrave $tag" --notes "Windows: Wyrmgrave-Setup.exe. Mac: Wyrmgrave-Mac.dmg."
+          fi

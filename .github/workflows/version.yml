@@ -1,0 +1,14 @@
+# Reminds a pull request that changes the game to raise the version number
+name: Check the version number
+on:
+  pull_request:
+    paths: [desktop/**, server/**, public/**, server.js, package.json, package-lock.json]
+permissions:
+  contents: read
+jobs:
+  version:
+    name: Version number
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: node tools/version.js check
