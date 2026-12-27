@@ -10,7 +10,7 @@ const { VERSION, isVersion, isNewer } = require('../public/js/version.js');
 const ROOT = path.join(__dirname, '..', 'public');
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.webp': 'image/webp', '.woff2': 'font/woff2', '.mp3': 'audio/mpeg', '.txt': 'text/plain; charset=utf-8' };
 /* only the game's own files may run, whatever another player's server sends */
-const POLICY = "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self' data:; object-src 'none'; base-uri 'none'";
+const POLICY = "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; object-src 'none'; base-uri 'none'";
 const HOME = 'game://wyrmgrave/index.html';       // fixed address, so saved campaigns are always found again
 let win = null, own = null, target = null;        // own: address of our server, target: the server we talk to
 
