@@ -45,7 +45,7 @@ const Guide=(()=>{
     if(HINT[cur].note&&performance.now()-since>T0()&&!box.contains(document.activeElement)&&!box.matches(':hover')&&Object.keys(HINT).some(k=>k!==cur&&!seen.has(k)&&HINT[k].on()))return done(cur);
     const r=el.getBoundingClientRect();if(!r.width)return;settle(r);draw(r)}
   /* ---- where the plate goes: close to its thing, but on nothing that can be played, hit or read ---- */
-  const KEEP=[['.tok,.hero,#pow,#end,#battle .corner>*,#hint:not(:empty)',9000],['.hcard',5000],['.mana,.cnt,.hn,#battle .plate:not(#gh):not(#hint)',2500]];
+  const KEEP=[['.tok,.hero,#pow,#end,#battle .corner>*,#hint:not(:empty)',9000],['.hcard',5000],['.say',6000],['.mana,.cnt,.hn,#battle .plate:not(#gh):not(#hint)',2500]];
   function settle(r){/* a card under the mouse is large and lies on top; the plate does not dodge it */if(pos&&document.querySelector('.hcard.big'))return;
     const w=box.offsetWidth,h=box.offsetHeight,W=innerWidth,H=innerHeight,O=[];for(const[q,c]of KEEP)for(const e of document.querySelectorAll(q)){const b=e.getBoundingClientRect();if(b.width&&!(el!==e&&el.contains(e))&&(e.id!=='hint'||getComputedStyle(e).opacity>.05))O.push([b.left-6,b.top-6,b.right+6,b.bottom+6,c,e===el||e.contains(el)])}
     const s=O.map(o=>o.slice(0,4).map(v=>Math.round(v/6)).join()).join('|')+w+h+W+H+Math.round(r.left/6)+','+Math.round(r.top/6);if(s===sig)return;const now=performance.now();if(pos&&now-placed<180)return;sig=s;placed=now;
