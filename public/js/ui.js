@@ -145,11 +145,21 @@ function updTok(e,x,s){const c=C[x.id],g=has(x,'guard');e.querySelector('.frm').
 function syncRow(s){const b=G.p[s].b,keep=new Set(b.map(x=>x.u)),row=$('#row'+s),gap=Math.min(LAY.tw*.14,12);
   for(const[u,e]of toks)if(+e.dataset.s===s&&!keep.has(u)){e.remove();toks.delete(u)}
   b.forEach((x,i)=>{let e=toks.get(x.u);const nu=!e;if(nu){e=mkTok(s,x);toks.set(x.u,e);e.style.transition='none';row.append(e)}e.style.translate=`${(i-(b.length-1)/2)*(LAY.tw+gap)}px 0`;if(nu){e.getBoundingClientRect();e.style.transition=''}updTok(e,x,s)})}
+/* where the enlarged card goes: as close to x as it can be without covering anything it can be used on (V).
+   No room next to the targets: above your creatures, and if that is taken too, smaller. */
+function bigSpot(x,z,ratio,V){const at={x,y:-6,z};if(!V.length)return at;
+  const o=$('#hand').getBoundingClientRect(),ox=o.left+o.width/2,row=$('#row0').getBoundingClientRect().top-innerHeight-4;
+  const R=V.map(t=>{const e=elOf(t),p=e.parentNode.getBoundingClientRect(),w=e.offsetWidth,h=e.offsetHeight,m=w*.1+8,r=isH(t)?e.getBoundingClientRect():{left:p.left+p.width/2+parseFloat(e.style.translate)-w/2,top:p.top+p.height/2-h/2};
+    return{l:r.left-ox-m,r:r.left-ox+w+m,t:r.top-o.bottom-m,b:r.top-o.bottom+h+m}});
+  for(let q=z;;q=Math.max(1,q-.1)){const half=LAY.cw*q/2,H=LAY.cw*q*ratio,lim=innerWidth/2-half-6;
+    const X=[x,...R.flatMap(r=>[r.l-half,r.r+half])].filter(v=>Math.abs(v)<=lim+.5).sort((a,b)=>Math.abs(a-x)-Math.abs(b-x)||a-b);
+    for(const y of[-6,row])if(y-H>=4-o.bottom)for(const v of X)if(!R.some(r=>v+half>r.l+.5&&v-half<r.r-.5&&y>r.t&&y-H<r.b))return{x:v,y,z:q};
+    if(q===1)return{...at,y:0,z:1}}}
 function syncHand(){const h=G.p[0].hand,keep=new Set(h.map(c=>c.u)),n=h.length,w=Math.min(innerWidth-20,860),stp=n>1?Math.min(LAY.cw*.93,(w-LAY.cw)/(n-1)):0;
   for(const[u,e]of hc)if(!keep.has(u)){e.remove();hc.delete(u)}
   h.forEach((c,i)=>{let e=hc.get(c.u);const nu=!e;if(nu){e=document.createElement('button');e.className='hcard';e.dataset.u=c.u;e.innerHTML=cardHTML(c.id);e.setAttribute('aria-label',`${C[c.id].n}, costs ${C[c.id].c}. ${cardText(c.id).join(' ')}`);hc.set(c.u,e);e.style.transition='none';e.style.translate=`${LAY.W*.5}px -${LAY.cw*1.2}px`;e.style.scale='.4';$('#hand').append(e);e.getBoundingClientRect();e.style.transition=''}
-    const k=i-(n-1)/2,big=e.classList.contains('big'),x=k*stp;const z=Math.max(1.2,Math.min(248,innerWidth*.62,innerHeight*.5)/LAY.cw),half=LAY.cw*z/2,lim=innerWidth/2-half-6;
-    if(!e.classList.contains('drag')){e.style.translate=big?`${inp.touch&&innerHeight<520?-lim:Math.max(-lim,Math.min(lim,x))}px ${inp.touch&&sel?.k==='card'&&/^ally/.test(C[c.id].tg||'')?$('#row0').getBoundingClientRect().top-innerHeight-4:-6}px`:`${x}px ${k*k*Math.min(2.4,26/(n*n))*2+LAY.cw*.03}px`;e.style.rotate=big?'0deg':`${k*Math.min(3,16/n)}deg`;e.style.scale=big?z:1;e.style.zIndex=big?30:i}
+    const k=i-(n-1)/2,big=e.classList.contains('big'),x=k*stp;const z=Math.max(1.2,Math.min(248,innerWidth*.62,innerHeight*.5)/LAY.cw),lim=innerWidth/2-LAY.cw*z/2-6;
+    if(!e.classList.contains('drag')){const b=big&&bigSpot(inp.touch&&innerHeight<520?-lim:Math.max(-lim,Math.min(lim,x)),z,e.offsetHeight/LAY.cw,sel?.k==='card'&&sel.u===c.u?valid():[]);e.style.translate=b?`${b.x}px ${b.y}px`:`${x}px ${k*k*Math.min(2.4,26/(n*n))*2+LAY.cw*.03}px`;e.style.rotate=big?'0deg':`${k*Math.min(3,16/n)}deg`;e.style.scale=b?b.z:1;e.style.zIndex=big?30:i}
     const ok=G.act===0&&!busy&&!G.over&&canPlay(G,0,c);e.classList.toggle('can',ok&&!(sel&&sel.k==='card'&&sel.u===c.u));e.classList.toggle('no',G.act===0&&!ok&&!busy);e.classList.toggle('picked',sel?.k==='card'&&sel.u===c.u)})}
 function valid(){if(!sel||!G)return[];if(sel.k==='unit'){const f=findU(G,sel.u);return f?[...(ready(f.x)?attackable(G,0):[]),...twins(G,0,sel.u)]:[]}if(sel.k==='pow')return targets(G,0,HERO[G.p[0].hero].pow.tg);const c=G.p[0].hand.find(c=>c.u===sel.u),d=c&&C[c.id];return d&&d.tg&&canPlay(G,0,c)?targets(G,0,d.tg):[]}
 function render(){if(!G)return;if(LAY.W<900&&LAY.n!==Math.max(4,G.p[0].b.length,G.p[1].b.length))return layout();syncRow(0);syncRow(1);syncHand();
