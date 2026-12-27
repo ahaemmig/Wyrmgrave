@@ -76,7 +76,7 @@ $('#hback').onclick=goTitle;$('#mhome').innerHTML=IC.home;$('#bmenu').innerHTML=
 $('#bgo').onclick=()=>{sfx.click();if(!S.hero)goHeroes();else if(S.battle)resume();else goMap()};
 $('#bnew').onclick=()=>{dialog('<h2>Start over?</h2><p>Your current campaign, deck and relics will be replaced.</p><div class="rowb"><button class="btn" id="y">Start new campaign</button><button class="btn alt" id="n">Keep playing</button></div>');$('#y').onclick=()=>{closeDlg();goHeroes()};$('#n').onclick=closeDlg};
 $('#bhow').onclick=howTo;
-function howTo(){dialog(`<h2>How to play</h2><div class="how"><div>${IC.gem}<p>Each turn you gain a mana crystal, up to ten, and draw a card. The number in a card’s top left corner is its cost.</p></div><div>${IC.sword}<p>Drag a card onto the board, or tap it and tap the board. Creatures wait one turn, then drag them onto an enemy to attack. Left number: attack. Right number: defense.</p></div><div>${IC.heart}<p>Bring the enemy hero to zero health. Every foe you beat for the first time gives you new cards. Bosses also give you a relic, and at the end of Act I and Act II your hero’s power grows. When your deck is empty, the cards you used are shuffled back in.</p></div><div>${IC.fuse}<p>Fuse copies of a card in your deck: two make a stronger ★★ card, three make a ★★★ card with an extra trait. In battle, drag a creature onto its twin to fuse them on the spot.</p></div><div>${IC.shield}<div class="k">${Object.keys(KW).filter(kwLive).map(k=>`<span><b>${KW[k][0]}</b> ${KW[k][1]}</span>`).join('')}</div></div></div><button class="btn" id="n">Got it</button>`);$('#n').onclick=closeDlg}
+function howTo(page){Guide.book(typeof page==='string'||page>0?page:0)}
 
 /* ---------- MAP ---------- */
 let pickN=0,actN=0;
