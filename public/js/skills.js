@@ -8,16 +8,17 @@ const skillVars=(hero,k)=>{const c=EL[skillRank(k)>1?WAYS[hero][k[0]].el:'gold']
 /* ---------- THE CHOICE ---------- */
 const skillDue=()=>!!S.hero&&rankAt(S.node)>skillRank(S.skill);
 function skillStep(){const r=rankAt(S.node),now=powAt(S.hero,S.skill),kept=skillRank(S.skill)>1?S.skill[0]:null;sfx.choir();
-  const one=w=>{const W=WAYS[S.hero][w],p=W.r[r-2],up=r===2?W.r[1]:null;return`<button class="panel" data-w="${w}" style="${skillVars(S.hero,w+r)}"><i style="background-image:url(art/${W.art}.webp)"></i><small>${W.t}${kept===w?', your way so far':''}</small><h3>${p.n}</h3><b>${p.c} mana</b><span>${p.txt}</span>${up?`<em>Later: ${up.n}. ${up.txt}</em>`:''}</button>`};
-  const d=dialog(`<h2>Your power grows</h2><p>${HERO[S.hero].n} has outgrown ${now.n} (${now.c} mana: ${now.txt.replace(/\.$/,'')}). Choose what becomes of it.${r===2?' After Act II it grows once more, and you may change your way then.':' This choice lasts until the end.'}</p><div class="ways">${one('a')}${one('b')}</div>`);
-  d.querySelector('.ways').onclick=e=>{const b=e.target.closest('[data-w]');if(!b)return;S.skill=b.dataset.w+r;save();skillShow()}}
-async function skillShow(){const p=powAt(S.hero,S.skill),c=EL[skillEl(S.skill)],d=dialog(`<div class="risen pw r${skillRank(S.skill)}" style="${skillVars(S.hero,S.skill)}">${emblem(S.hero,S.skill)}</div><h2>${p.n}</h2><p>${p.c} mana. ${p.txt}</p><button class="btn" id="n">Continue</button>`);
-  $('#n').onclick=()=>{closeDlg();drawMap()};const e=d.querySelector('.risen'),m=mid(e);
+  const one=w=>{const W=WAYS[S.hero][w],p=W.r[r-2],up=r===2?W.r[1]:null;return`<button class="panel" data-w="${w}" aria-pressed="false" style="${skillVars(S.hero,w+r)}"><i style="background-image:url(art/${W.art}.webp)"></i><small>${W.t}${kept===w?', your way so far':''}</small><h3>${p.n}</h3><b>${p.c} mana</b><span>${p.txt}</span>${up?`<em>Later: ${up.n}. ${up.txt}</em>`:''}</button>`};
+  const d=dialog(`<h2>Your power grows</h2><p>${HERO[S.hero].n} has outgrown ${now.n} (${now.c} mana: ${now.txt.replace(/\.$/,'')}). Choose what becomes of it.${r===2?' After Act II it grows once more, and you may change your way then.':' This choice lasts until the end.'}</p><div class="ways">${one('a')}${one('b')}</div><button class="btn" id="y" disabled>Choose a way</button>`,'bare');let w=null;
+  d.querySelector('.ways').onclick=e=>{const b=e.target.closest('[data-w]');if(!b)return;w=b.dataset.w;sfx.card();d.querySelectorAll('[data-w]').forEach(x=>x.setAttribute('aria-pressed',x===b));$('#y').disabled=false;$('#y').textContent=`Take ${WAYS[S.hero][w].r[r-2].n}`};
+  $('#y').onclick=()=>{S.skill=w+r;save();skillShow()}}
+async function skillShow(){const p=powAt(S.hero,S.skill),c=EL[skillEl(S.skill)],d=dialog(`<div class="risen pw r${skillRank(S.skill)}" style="${skillVars(S.hero,S.skill)}">${emblem(S.hero,S.skill)}</div><h2>${p.n}</h2><p>${p.c} mana. ${p.txt}</p><button class="btn" id="n" data-esc>Continue</button>`,'bare');
+  $('#n').onclick=()=>{closeDlg();drawMap();lead($('#fight'))};const e=d.querySelector('.risen'),m=mid(e);
   sfx.fuse();spiral(m.x,m.y,620,Math.min(innerWidth,innerHeight)*.42,skillEl(S.skill));e.animate([{transform:'scale(.2)',filter:'brightness(5)',opacity:0},{transform:'scale(.7)',filter:'brightness(3)',opacity:1,offset:.6},{transform:'scale(1.2)',filter:'brightness(1.6)',offset:.8},{transform:'none',filter:'none'}],{duration:calm?200:900});await sleep(640);
   if(!e.isConnected||!$('#ov').classList.contains('on'))return;sfx.forge();flash(m.x,m.y,c[0],360,520);ring(m.x,m.y,c[0],innerWidth*.4,720,18);burst(m.x,m.y,skillEl(S.skill),60,1.7);if(!calm)rays(m.x,m.y,c[0],2200,Math.max(innerWidth,innerHeight)*.5)}
 /* the power on the map: what it does now and when it grows */
 function skillInfo(){const p=powAt(S.hero,S.skill),r=skillRank(S.skill);
-  dialog(`<div class="risen pw r${r}" style="${skillVars(S.hero,S.skill)}">${emblem(S.hero,S.skill)}</div><h2>${p.n}</h2><p>${p.c} mana, once each turn. ${p.txt}</p><p class="next">${r===3?'It cannot grow any further.':`It grows when ${FOES[ACTS[r-1].to].n} falls, at the end of ${ACTS[r-1].n}.`}</p><button class="btn" id="n">Close</button>`);$('#n').onclick=closeDlg}
+  dialog(`<div class="risen pw r${r}" style="${skillVars(S.hero,S.skill)}">${emblem(S.hero,S.skill)}</div><h2>${p.n}</h2><p>${p.c} mana, once each turn. ${p.txt}</p><p class="next">${r===3?'It cannot grow any further.':`It grows when ${FOES[ACTS[r-1].to].n} falls, at the end of ${ACTS[r-1].n}.`}</p><button class="btn" id="n" data-esc>Close</button>`,'slim');$('#n').onclick=closeDlg}
 $('#mpow').onclick=()=>{sfx.click();skillInfo()};
 
 /* ---------- IN BATTLE ---------- */

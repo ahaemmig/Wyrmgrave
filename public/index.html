@@ -20,15 +20,15 @@
 <div id="load"><b>Wyrmgrave</b><i></i><span>Unpacking the cards</span></div>
 <main id="app">
   <section class="view" id="title"><div class="bgp"></div>
-    <div class="in"><h1>Wyrmgrave</h1><p>The mountain has woken, and it wants the road between. Build a deck, beat ten foes and climb to the dragon.</p>
-      <div class="row"><button class="btn" id="bgo">Begin campaign</button><button class="btn alt" id="bnew" hidden>New campaign</button><button class="btn alt" id="bduel" hidden>Play against others</button><button class="btn alt" id="bhow">How to play</button><button class="btn alt" id="bquit" hidden>Quit</button></div>
-      <div class="panel" id="news" role="status" hidden><b id="newst"></b><span>Close the game and install the new version over this one. Your campaign and decks stay.</span><div class="row"><button class="btn gold" id="newsget">Download</button><button class="btn alt" id="newsno">Later</button></div></div></div>
-    <div id="ver"></div>
-    <div class="corner"><button class="ico snd" aria-label="Sound"></button></div></section>
-  <section class="view" id="heroes"><div class="in"><h2>Who takes the road?</h2><div class="hs" id="hs"></div><button class="btn alt" id="hback">Back</button></div></section>
-  <section class="view" id="map"><div class="wrap"><div class="mtop"><button class="ico" id="mhome" aria-label="Title screen"></button><button class="btn alt" id="mdeck">Deck</button><button class="pw" id="mpow"></button><button class="ico snd" aria-label="Sound and music"></button><div class="relics" id="mrel"></div></div>
-      <div class="land"><div id="land"></div><div id="mact"></div></div><aside class="dos" id="dos"></aside></div></section>
-  <section class="view" id="scene"><div class="bgp"></div><div class="sct" id="sct"></div></section>
+    <div class="in"><h1>Wyrmgrave</h1><p id="tline"></p>
+      <div class="tmenu"><button class="btn" id="bgo"><b></b><small></small></button><div class="duo"><button class="btn alt" id="bduel" hidden>Play against others</button><button class="btn alt" id="bnew" hidden>New campaign</button></div>
+        <div class="row"><button class="btn quiet" id="bchron">Chronicle<i class="dot" hidden></i></button><button class="btn quiet" id="bhow">How to play</button><button class="btn quiet" id="bset">Settings</button><button class="btn quiet" id="bquit" hidden>Quit</button></div></div>
+      <div class="panel" id="news" role="status" hidden><b id="newst"></b><span>Close the game and install the new version over this one. Your campaign and decks stay.</span><div class="row"><button class="btn alt" id="newsget">Download</button><button class="btn quiet" id="newsno">Later</button></div></div></div>
+    <div id="ver"></div></section>
+  <section class="view" id="heroes"><div class="in"><h2>Who takes the road?</h2><div class="hs" id="hs"></div><div class="rowb"><button class="btn quiet" id="hback" data-esc>Back</button><button class="btn" id="hgo"></button></div></div></section>
+  <section class="view" id="map"><div class="wrap"><div class="mtop"><button class="tb" id="mhome"><i class="ico"></i><span>Title</span></button><button class="tb gear"><i class="ico"></i><span>Settings</span></button><button class="tb" id="mdeck"><i class="ico"></i><span></span></button><button class="tb" id="mpow"><i class="pw"></i><span>Power</span></button><button class="tb" id="mbook"><i class="ico"></i><span>Chronicle</span></button></div>
+      <div class="land"><div id="mact"></div><div id="land"></div><div class="relics" id="mrel"></div></div><aside class="dos" id="dos"></aside></div></section>
+  <section class="view" id="scene"><div class="bgp"></div><div class="in"><i id="scp" hidden></i><div class="sct" id="sct"></div></div></section>
   <section class="view" id="duel"><div class="in"><header><h2>Duel</h2><button class="btn alt" id="lback">Back</button></header><p id="lerr" role="alert"></p>
     <div class="cols"><div class="mine panel"><label for="lname">Your name</label><input id="lname" maxlength="16" autocomplete="nickname" spellcheck="false">
       <h3>Hero</h3><div class="lh" id="lheroes"></div><p id="labout"></p>
@@ -43,7 +43,8 @@
         <div id="blist"></div><div class="row2"><button class="link" id="bex">Load a strong example</button><button class="link" id="bclear">Remove all cards</button><button class="link" id="bdel">Delete this deck</button></div></aside></div></div></section>
   <section class="view" id="battle"><div class="bgp"></div>
     <div id="stage"><div class="bar" id="bar1"></div><div class="bline" id="row1"></div><div id="mid"><div id="hint" role="status"></div><b id="clock"></b><button class="btn" id="end">End turn</button></div><div class="bline" id="row0"></div><div class="bar" id="bar0"></div><div id="hand"></div></div>
-    <div id="peek"></div><div id="reveal"></div><div id="ban"></div><div id="note" role="status"></div><div class="corner"><button class="ico" id="btalk" aria-label="Say something" hidden></button><button class="ico snd" aria-label="Sound"></button><button class="ico" id="bmenu" aria-label="Menu"></button></div></section>
+    <div id="peek"></div><div id="reveal"></div><div id="ban"></div><div id="note" role="status"></div><div class="corner"><button class="ico" id="btalk" aria-label="Say something" hidden></button><button class="ico gear" aria-label="Settings" data-tip="Settings"></button><button class="ico" id="bmenu" aria-label="Menu"></button></div></section>
+  <div id="curt"></div>
   <div id="ov" role="dialog" aria-modal="true"></div>
 </main>
 <canvas id="fx" aria-hidden="true"></canvas>
