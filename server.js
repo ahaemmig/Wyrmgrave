@@ -13,9 +13,12 @@ let PORT = WISH;
 const ROOT = path.join(__dirname, 'public');
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.webp': 'image/webp', '.woff2': 'font/woff2', '.mp3': 'audio/mpeg', '.txt': 'text/plain; charset=utf-8' };
 const EMOTES = 4;
+const MAXPLAYERS = 500;      // most open connections in all
+const SEATS_PER_IP = 8;      // most connections from one computer, so one cannot fill the server
+const ROOMS_PER_IP = 5;      // most open games from one computer
 
-const players = new Map();   // token -> { token, name, res, room }
-const rooms = new Map();     // code  -> { code, rule, seats: [{ player, hero, deck }], duel, again }
+const players = new Map();   // token -> { token, name, res, room, ip }
+const rooms = new Map();     // code  -> { code, rule, seats: [{ player, hero, deck }], duel, again, ip }
 
 const send = (p, m) => { if (p?.res && !p.res.writableEnded) p.res.write(JSON.stringify(m) + '\n'); };
 const clean = s => String(s ?? '').replace(/[\u0000-\u001f<>&"'`]/g, '').trim().slice(0, 16) || 'Stranger';
@@ -53,8 +56,10 @@ const ACTIONS = {
   name(p, m) { p.name = clean(m.name); lobbyAll(); },
   create(p, m) {
     if (p.room) leave(p);
+    let open = 0; for (const r of rooms.values()) if (r.ip === p.ip && !r.closed) open++;
+    if (open >= ROOMS_PER_IP) return send(p, { type: 'error', text: 'You already have several games open. Close one and try again.' });
     const rule = [0, 1, 2].includes(m.rule) ? m.rule : m.own ? 2 : 0, s = seat(p, m, rule); if (s.error) return send(p, { type: 'error', text: s.error });
-    const r = { code: code(), rule, seats: [s], duel: null, again: [false, false] };
+    const r = { code: code(), rule, seats: [s], duel: null, again: [false, false], ip: p.ip };
     rooms.set(r.code, r); p.room = r; send(p, { type: 'waiting', code: r.code, urls: addresses() }); lobbyAll();
   },
   join(p, m) {
@@ -90,12 +95,26 @@ function body(req, max = 20000) {
 }
 const reply = (res, status, data) => { res.writeHead(status, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' }); res.end(JSON.stringify(data)); };
 const goodToken = t => typeof t === 'string' && /^[0-9a-f]{32}$/.test(t);
+/* a browser may call the game only from the game's own page. The desktop app and
+   plain tools (curl, another server) send no Origin and are allowed, so play over
+   the network and in the browser keeps working; only other websites are turned away. */
+const sameOrigin = req => {
+  const o = req.headers.origin;
+  if (!o) return true;
+  try { return new URL(o).host === req.headers.host; } catch { return false; }
+};
 
 /* the open line to one player: a stream of one JSON message per line */
 function stream(req, res, m) {
   if (!goodToken(m.token)) return reply(res, 400, { error: 'bad token' });
+  const ip = req.socket.remoteAddress || '?';
   let p = players.get(m.token);
-  if (!p) { if (players.size > 500) return reply(res, 503, { error: 'full' }); players.set(m.token, p = { token: m.token, room: null }); }
+  if (!p) {
+    if (players.size >= MAXPLAYERS) return reply(res, 503, { error: 'full' });
+    let mine = 0; for (const q of players.values()) if (q.ip === ip) mine++;
+    if (mine >= SEATS_PER_IP) return reply(res, 429, { error: 'too many from here' });
+    players.set(m.token, p = { token: m.token, room: null, ip });
+  }
   clearTimeout(p.bye);
   if (p.res && p.res !== res) p.res.end();
   p.name = clean(m.name); p.res = res;
@@ -119,6 +138,7 @@ const server = http.createServer(async (req, res) => {
   try {
     const url = new URL(req.url, 'http://x');
     if (url.pathname === '/api/info') return reply(res, 200, { game: 'wyrmgrave', urls: addresses() });
+    if (req.method === 'POST' && (url.pathname === '/api/stream' || url.pathname === '/api/do') && !sameOrigin(req)) return reply(res, 403, { error: 'no' });
     if (req.method === 'POST' && url.pathname === '/api/stream') return stream(req, res, await body(req));
     if (req.method === 'POST' && url.pathname === '/api/do') {
       const m = await body(req), p = players.get(m.token);

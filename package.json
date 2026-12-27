@@ -13,6 +13,7 @@
   },
   "engines": { "node": ">=18" },
   "devDependencies": { "electron": "45.8.2", "electron-builder": "26.18.0" },
+  "overrides": { "tar": "8.2.2" },
   "build": {
     "appId": "com.github.ahaemmig.wyrmgrave",
     "productName": "Wyrmgrave",
