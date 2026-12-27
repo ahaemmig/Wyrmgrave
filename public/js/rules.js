@@ -233,6 +233,48 @@ const HERO={
   storm:{n:'Kaelen',t:'The Stormcaller',art:'h_storm',set:'storm',hp:30,fac:'storm',about:'Every spell feeds the storm. Freeze them, soak them, strike twice.',
     pow:{n:'Static',c:2,on:[{o:'dmg',n:2,to:'split'}],txt:'Deal 2 damage split randomly among all enemies.'},
     deck:'wisp*2 sparks*1 eel*2 firebolt*1 siren*2 chainbolt*2 coral*2 tempest*2 riptide*1 thunderbird*2 tome*1 stormgiant*1 maelstrom*1'}};
+/* Campaign only: a hero's power rises after Act I (rank 2) and again after Act II (rank 3). Each time the
+   player picks one of two ways, a or b; art and el are the look of it. Duels always use the power in HERO. */
+const WAYS={
+  knight:{
+    a:{t:'Way of the Veteran',art:'captain',el:'steel',r:[
+      {n:'Call to Arms',c:2,on:[{o:'summon',id:'recruit+',n:1}],txt:'Summon a 2/2 Recruit.'},
+      {n:'The Old Guard',c:2,on:[{o:'summon',id:'recruit++',n:1}],txt:'Summon a 3/3 Recruit with Guard.'}]},
+    b:{t:'Way of the Shield',art:'shieldbearer',el:'holy',r:[
+      {n:'Shield Wall',c:2,on:[{o:'summon',id:'recruit',n:1},{o:'armor',n:2}],txt:'Summon a 1/1 Recruit and gain 2 armor.'},
+      {n:'Unbroken Line',c:2,on:[{o:'summon',id:'recruit',n:2},{o:'armor',n:2}],txt:'Summon two 1/1 Recruits and gain 2 armor.'}]}},
+  mage:{
+    a:{t:'Way of Fire',art:'meteor',el:'fire',r:[
+      {n:'Blaze',c:2,tg:'any',on:[{o:'dmg',n:2,to:'t'}],txt:'Deal 2 damage to any target.'},
+      {n:'Inferno',c:3,tg:'any',on:[{o:'dmg',n:3,to:'t'}],txt:'Deal 3 damage to any target.'}]},
+    b:{t:'Way of Frost',art:'icespikes',el:'frost',r:[
+      {n:'Rime',c:3,tg:'foeUnit',on:[{o:'dmg',n:1,to:'t'},{o:'freeze',to:'t'}],txt:'Deal 1 damage to an enemy creature and freeze it.'},
+      {n:'Deep Winter',c:3,tg:'foeUnit',on:[{o:'dmg',n:2,to:'t'},{o:'freeze',to:'t'}],txt:'Deal 2 damage to an enemy creature and freeze it.'}]}},
+  binder:{
+    a:{t:'Way of the Alpha',art:'werewolf',el:'rage',r:[
+      {n:'Blood Goad',c:2,tg:'allyUnit',on:[{o:'buff',a:2,h:1,to:'t'}],txt:'Give a friendly creature +2 attack and +1 defense.'},
+      {n:'Apex',c:2,tg:'allyUnit',on:[{o:'buff',a:2,h:2,to:'t'}],txt:'Give a friendly creature +2 attack and +2 defense.'}]},
+    b:{t:'Way of the Pack',art:'raid',el:'leaf',r:[
+      {n:'Whistle',c:2,tg:'allyUnit',on:[{o:'buff',a:1,h:1,to:'t'},{o:'summon',id:'runt',n:1}],txt:'Give a friendly creature +1 attack and +1 defense. Summon a 1/1 Goblin Runt.'},
+      {n:'Hunting Horn',c:2,on:[{o:'summon',id:'runt',n:1},{o:'buff',a:1,h:0,to:'allies'}],txt:'Summon a 1/1 Goblin Runt, then give all your creatures +1 attack.'}]}},
+  grave:{
+    a:{t:'Way of Bone',art:'bones',el:'soul',r:[
+      {n:'Unearth',c:3,on:[{o:'summon',id:'bones+',n:1}],txt:'Summon 2/2 Restless Bones with Undying.'},
+      {n:'Ossuary',c:4,on:[{o:'summon',id:'bones++',n:1}],txt:'Summon 3/3 Restless Bones with Undying and Charge.'}]},
+    b:{t:'Way of Blood',art:'siphon',el:'blood',r:[
+      {n:'Blood Rite',c:3,on:[{o:'summon',id:'bones',n:1},{o:'heal',n:2,to:'me'}],txt:'Summon 1/1 Restless Bones with Undying. Restore 2 health to your hero.'},
+      {n:'Crimson Rite',c:3,on:[{o:'summon',id:'bones',n:1},{o:'dmg',n:2,to:'face'},{o:'heal',n:2,to:'me'}],txt:'Summon 1/1 Restless Bones with Undying. Drain 2 health from the enemy hero.'}]}},
+  storm:{
+    a:{t:'Way of Lightning',art:'chainbolt',el:'arcane',r:[
+      {n:'Live Wire',c:2,on:[{o:'dmg',n:3,to:'split'}],txt:'Deal 3 damage split randomly among all enemies.'},
+      {n:'Storm Front',c:2,on:[{o:'dmg',n:4,to:'split'}],txt:'Deal 4 damage split randomly among all enemies.'}]},
+    b:{t:'Way of the Tide',art:'riptide',el:'water',r:[
+      {n:'Undertow',c:2,on:[{o:'dmg',n:1,to:'foes'}],txt:'Deal 1 damage to all enemy creatures.'},
+      {n:'Flood',c:3,on:[{o:'dmg',n:2,to:'foes'}],txt:'Deal 2 damage to all enemy creatures.'}]}}};
+/* which rank the campaign has earned after so many beaten foes, and the power for a choice such as 'a2' or 'b3' */
+const rankAt=node=>1+ACTS.slice(0,-1).filter(a=>node>a.to).length;
+const skillRank=k=>/^[ab][23]$/.test(k||'')?+k[1]:1;
+const powAt=(hero,k)=>skillRank(k)>1?WAYS[hero][k[0]].r[k[1]-2]:HERO[hero].pow;
 /* ready-made decks for duels between players */
 const DUEL={
   knight:'squire wardlight spearman*2 shieldbearer firebolt*2 squireangel*2 cleric*2 knight lancer horn battlemage pegasus captain*2 runegolem minotaur axe hammermaid blackknight paladin seraph',
@@ -360,10 +402,10 @@ const nofx=new Proxy({},{get:(o,k)=>k==='attack'?async(x,t,strike)=>strike():asy
 const has=(u,k)=>u.k.includes(k);
 const mkUnit=(g,id)=>({u:++g.uid,id,a:C[id].a,h:C[id].d,m:C[id].d,k:[...(C[id].k||[])],sick:1,used:0,ice:0});
 const mkCard=(g,id)=>({u:++g.uid,id});
-function newBattle(heroId,deck,relics,foeIx){const h=HERO[heroId],f=FOES[foeIx],R=k=>relics.includes(k);const g={uid:0,foe:foeIx,turn:0,act:0,over:null,phase:0,p:[]};
+function newBattle(heroId,deck,relics,foeIx,skill=null){const h=HERO[heroId],f=FOES[foeIx],R=k=>relics.includes(k);const g={uid:0,foe:foeIx,turn:0,act:0,over:null,phase:0,p:[]};
   const side=(o,d)=>({hp:o.hp,max:o.hp,armor:0,mana:0,cap:0,deck:shuffle(d.map(id=>mkCard(g,id))),hand:[],b:[],pow:0,tired:0,...o.x});
   const hp=h.hp+(R('reliquary')?8:0);
-  g.p[0]=side({hp,x:{hero:heroId,relics:[...relics],cap:R('tooth')?1:0,armor:R('anvil')?6:0}},deck);g.p[1]=side({hp:f.hp,x:{foe:foeIx,relics:[],armor:f.armor||0,cap:f.cap||0}},deckOf(f.deck));
+  g.p[0]=side({hp,x:{hero:heroId,skill,relics:[...relics],cap:R('tooth')?1:0,armor:R('anvil')?6:0}},deck);g.p[1]=side({hp:f.hp,x:{foe:foeIx,relics:[],armor:f.armor||0,cap:f.cap||0}},deckOf(f.deck));
   if(R('bell'))g.p[0].b.push(mkUnit(g,'sneak'));
   for(const id of f.start||[])g.p[1].b.push(mkUnit(g,id));
   for(let i=0;i<3+(R('ledger')?2:0);i++)g.p[0].hand.push(g.p[0].deck.pop());for(let i=0;i<4;i++)g.p[1].hand.push(g.p[1].deck.pop());return g}
@@ -372,6 +414,7 @@ function newDuel(a,b){const g={uid:0,foe:null,duel:1,turn:0,act:0,over:null,phas
   for(const[i,q]of[a,b].entries()){const hp=HERO[q.hero].hp,p={hp,max:hp,armor:i?SECOND.armor:0,mana:0,cap:0,deck:shuffle(q.deck.map(id=>mkCard(g,id))),hand:[],b:[],pow:0,tired:0,hero:q.hero,relics:[]};for(let k=0;k<3+i*SECOND.cards;k++)p.hand.push(p.deck.pop());g.p.push(p)}return g}
 const SECOND={cards:2,armor:4};
 const whose=(g,s)=>g.p[s].foe!=null?FOES[g.p[s].foe]:HERO[g.p[s].hero];
+const powOf=(g,s)=>g.p[s].foe!=null?FOES[g.p[s].foe].pow:powAt(g.p[s].hero,g.p[s].skill);
 const findU=(g,u)=>{for(const s of[0,1]){const i=g.p[s].b.findIndex(x=>x.u===u);if(i>=0)return{s,i,x:g.p[s].b[i]}}return null};
 /* a target is 'h0', 'h1' or a creature's number */
 const isH=t=>t==='h0'||t==='h1', hs=t=>+t[1];
@@ -382,8 +425,8 @@ const twins=(g,s,u)=>{const f=findU(g,u);return!f||f.s!==s||rankOf(f.x.id)>2?[]:
 const arcane=(g,s)=>g.p[s].b.filter(x=>has(x,'arcane')).length+(g.p[s].relics.includes('phial')?1:0);
 function canPlay(g,s,c){const d=C[c.id],p=g.p[s];if(d.c>p.mana)return false;if(d.f!=='spell')return p.b.length<MAXB;
   if(d.tg&&!targets(g,s,d.tg).length)return false;if(d.on.some(o=>o.o==='summon'||o.o==='raise'||o.o==='charm')&&p.b.length>=MAXB)return false;if(d.on[0].o==='raise'&&!p.dead?.length)return false;return true}
-const powCost=(g,s)=>Math.max(0,whose(g,s).pow.c-(g.p[s].relics.includes('signet')?1:0));
-const canPow=(g,s)=>{const w=whose(g,s).pow,p=g.p[s];return!p.pow&&p.mana>=powCost(g,s)&&(!w.tg||targets(g,s,w.tg).length>0)&&!(w.on[0].o==='summon'&&p.b.length>=MAXB)};
+const powCost=(g,s)=>Math.max(0,powOf(g,s).c-(g.p[s].relics.includes('signet')?1:0));
+const canPow=(g,s)=>{const w=powOf(g,s),p=g.p[s];return!p.pow&&p.mana>=powCost(g,s)&&(!w.tg||targets(g,s,w.tg).length>0)&&!(w.on[0].o==='summon'&&p.b.length>=MAXB)};
 const ready=(x)=>x.a>0&&!x.ice&&(!x.sick||has(x,'charge'))&&x.used<(has(x,'frenzy')?2:1);
 function attackable(g,s){const b=g.p[1-s].b.filter(x=>!has(x,'veil')),gd=b.filter(x=>has(x,'guard'));return gd.length?gd.map(x=>x.u):[...b.map(x=>x.u),'h'+(1-s)]}
 
@@ -451,7 +494,7 @@ function makeEngine(g,fx){
     else{await fx.reveal(s,c);const x=await summon(s,c.id);if(x)x.card=[c.id];if(x&&!p.first&&p.relics.includes('aegis')){p.first=1;if(!has(x,'ward')){x.k.push('ward');await fx.buff([x.u],{o:'ward'})}}
       if(d.on&&x&&(!d.tg||t!=null))await run(s,d.on,{t,me:x})}
     await settle();await fx.sync();return true}
-  async function power(s,t){if(!canPow(g,s)||g.over)return false;const w=whose(g,s).pow,p=g.p[s];if(w.tg&&!targets(g,s,w.tg).includes(t))return false;
+  async function power(s,t){if(!canPow(g,s)||g.over)return false;const w=powOf(g,s),p=g.p[s];if(w.tg&&!targets(g,s,w.tg).includes(t))return false;
     p.mana-=powCost(g,s);p.pow=1;await fx.power(s,w);await run(s,w.on,{t,pow:1});await settle();await fx.sync();return true}
   async function attack(s,u,t){const f=findU(g,u);if(!f||f.s!==s||g.over||!ready(f.x)||!attackable(g,s).includes(t))return false;const x=f.x;x.used++;const vi=x.k.indexOf('veil');if(vi>=0)x.k.splice(vi,1);
     await fx.attack(x,t,async()=>{const hits=[[t,x.a]];
@@ -497,7 +540,7 @@ function opScore(g,s,ops,t,spell,me){let v=0;const f=t!=null&&!isH(t)?findU(g,t)
 function plans(g,s){const out=[],p=g.p[s];
   for(const c of p.hand){if(!canPlay(g,s,c))continue;const d=C[c.id],T=d.tg?targets(g,s,d.tg):[];const base=d.f==='spell'?-d.c*1.15:d.a+d.d+.5+(d.k?.length||0)+d.c*.3;
     for(const t of T.length?T:[null]){const v=base+(d.on&&(!d.tg||t!=null)?opScore(g,s,d.on,t,d.f==='spell',d.f==='spell'?null:c.id):0);out.push({k:'play',u:c.u,t,v})}}
-  if(canPow(g,s)){const w=whose(g,s).pow,T=w.tg?targets(g,s,w.tg):[null];for(const t of T)out.push({k:'pow',t,v:opScore(g,s,w.on,t,false,null)-.6})}
+  if(canPow(g,s)){const w=powOf(g,s),T=w.tg?targets(g,s,w.tg):[null];for(const t of T)out.push({k:'pow',t,v:opScore(g,s,w.on,t,false,null)-.6})}
   return out.sort((a,b)=>b.v-a.v)}
 /* foes of the first two acts trade creatures more often: what a hit on the hero is worth, and what losing the own creature costs */
 const TASTE={plain:{face:.95,loss:.85},trader:{face:.65,loss:.7}},tasteOf=(g,s)=>{const f=g.p[s].foe;return f!=null&&f<=ACTS[1].to?TASTE.trader:TASTE.plain};
@@ -520,4 +563,4 @@ function spoils(foeIx,owned,hero){const cnt=i=>owned.filter(x=>base(x)===i).redu
   const roll=L=>{const pool=L.filter(i=>!out.includes(i)&&cnt(i)<3),q=i=>w(C[i].r)*(cnt(i)===2?1.6:1);let t=pool.reduce((a,i)=>a+q(i),0)*Math.random();for(const i of pool)if((t-=q(i))<=0)return i;return pool[0]};
   const out=[];for(const L of[mine,all,all]){const c=roll(L)||roll(all)||roll(CARDS);if(c)out.push(c)}return out}
 /* the duel server loads this same file */
-if(typeof module!=='undefined')module.exports={ACTS,actOf,unlocked,giftOf,spoils,newBattle,ranked,RELIC,C,live,KW,STRONG,CARDS,LEGMAX,copiesMax,legends,okOwn,deckTier,HERO,DUEL,FOES,SECOND,okDeck,newDuel,makeEngine,aiTurn,twins,shuffle,whose,deckOf,base,rankOf,findU,ready,attackable,nofx};
+if(typeof module!=='undefined')module.exports={ACTS,actOf,unlocked,giftOf,spoils,newBattle,ranked,WAYS,rankAt,skillRank,powAt,powOf,RELIC,C,live,KW,STRONG,CARDS,LEGMAX,copiesMax,legends,okOwn,deckTier,HERO,DUEL,FOES,SECOND,okDeck,newDuel,makeEngine,aiTurn,twins,shuffle,whose,deckOf,base,rankOf,findU,ready,attackable,nofx};

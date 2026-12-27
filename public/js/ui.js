@@ -58,7 +58,7 @@ function cardHTML(id,x){const c=C[id],T=cardText(id),n=T.join(' ').length;
 
 /* ---------- SAVED STATE ---------- */
 const KEY='wyrmgrave-1';
-let S={v:2,hero:null,node:0,deck:[],spare:[],relics:[],fresh:[],scene:null,snd:true,done:false,battle:null,loot:null};
+let S={v:2,hero:null,node:0,deck:[],spare:[],relics:[],fresh:[],scene:null,skill:null,snd:true,done:false,battle:null,loot:null};
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch{}};
 const show=id=>{document.querySelectorAll('.view').forEach(v=>v.classList.toggle('on',v.id===id));$('#app').dataset.v=id;closeVol();score()};
 function dialog(html){const o=$('#ov');o.innerHTML=`<div class="box panel">${html}</div>`;o.classList.add('on');o.scrollTop=0;const b=o.querySelector('button');b&&b.focus({preventScroll:true});return o}
@@ -67,7 +67,7 @@ const closeDlg=()=>$('#ov').classList.remove('on');
 /* ---------- TITLE, HEROES ---------- */
 function goTitle(){show('title');$('#bgo').textContent=S.hero?'Continue campaign':'Begin campaign';$('#bnew').hidden=!S.hero}
 function goHeroes(){show('heroes');$('#hs').innerHTML=Object.entries(HERO).filter(([k,h])=>!h.set||LIVE[h.set]).map(([k,h])=>`<button class="hpick" data-h="${k}"><i style="background-image:url(art/${h.art}.webp)"></i><div><h3>${h.n}</h3><p>${h.about}</p><small>${h.t}. Power, ${h.pow.n}: ${h.pow.txt}</small></div></button>`).join('')}
-$('#hs').onclick=e=>{const b=e.target.closest('[data-h]');if(!b)return;sfx.horn();const k=b.dataset.h;S={v:2,hero:k,node:0,deck:deckOf(HERO[k].deck),spare:[],relics:[],fresh:[],scene:'act1',snd:S.snd,done:false,battle:null,loot:null};save();goMap()};
+$('#hs').onclick=e=>{const b=e.target.closest('[data-h]');if(!b)return;sfx.horn();const k=b.dataset.h;S={v:2,hero:k,node:0,deck:deckOf(HERO[k].deck),spare:[],relics:[],fresh:[],scene:'act1',skill:null,snd:S.snd,done:false,battle:null,loot:null};save();goMap()};
 $('#ver').textContent=`Version ${VERSION}`;
 /* the desktop app looks for a newer release; the browser version is always the newest one */
 window.desktop?.update?.().then(v=>{if(!v)return;$('#newst').textContent=`Version ${v} is out. You have ${VERSION}.`;$('#news').hidden=false}).catch(()=>{});
@@ -76,13 +76,13 @@ $('#hback').onclick=goTitle;$('#mhome').innerHTML=IC.home;$('#bmenu').innerHTML=
 $('#bgo').onclick=()=>{sfx.click();if(!S.hero)goHeroes();else if(S.battle)resume();else goMap()};
 $('#bnew').onclick=()=>{dialog('<h2>Start over?</h2><p>Your current campaign, deck and relics will be replaced.</p><div class="rowb"><button class="btn" id="y">Start new campaign</button><button class="btn alt" id="n">Keep playing</button></div>');$('#y').onclick=()=>{closeDlg();goHeroes()};$('#n').onclick=closeDlg};
 $('#bhow').onclick=howTo;
-function howTo(){dialog(`<h2>How to play</h2><div class="how"><div>${IC.gem}<p>Each turn you gain a mana crystal, up to ten, and draw a card. The number in a card’s top left corner is its cost.</p></div><div>${IC.sword}<p>Drag a card onto the board, or tap it and tap the board. Creatures wait one turn, then drag them onto an enemy to attack. Left number: attack. Right number: defense.</p></div><div>${IC.heart}<p>Bring the enemy hero to zero health. Every foe you beat for the first time gives you new cards. Bosses also give you a relic. When your deck is empty, the cards you used are shuffled back in.</p></div><div>${IC.fuse}<p>Fuse copies of a card in your deck: two make a stronger ★★ card, three make a ★★★ card with an extra trait. In battle, drag a creature onto its twin to fuse them on the spot.</p></div><div>${IC.shield}<div class="k">${Object.keys(KW).filter(kwLive).map(k=>`<span><b>${KW[k][0]}</b> ${KW[k][1]}</span>`).join('')}</div></div></div><button class="btn" id="n">Got it</button>`);$('#n').onclick=closeDlg}
+function howTo(){dialog(`<h2>How to play</h2><div class="how"><div>${IC.gem}<p>Each turn you gain a mana crystal, up to ten, and draw a card. The number in a card’s top left corner is its cost.</p></div><div>${IC.sword}<p>Drag a card onto the board, or tap it and tap the board. Creatures wait one turn, then drag them onto an enemy to attack. Left number: attack. Right number: defense.</p></div><div>${IC.heart}<p>Bring the enemy hero to zero health. Every foe you beat for the first time gives you new cards. Bosses also give you a relic, and at the end of Act I and Act II your hero’s power grows. When your deck is empty, the cards you used are shuffled back in.</p></div><div>${IC.fuse}<p>Fuse copies of a card in your deck: two make a stronger ★★ card, three make a ★★★ card with an extra trait. In battle, drag a creature onto its twin to fuse them on the spot.</p></div><div>${IC.shield}<div class="k">${Object.keys(KW).filter(kwLive).map(k=>`<span><b>${KW[k][0]}</b> ${KW[k][1]}</span>`).join('')}</div></div></div><button class="btn" id="n">Got it</button>`);$('#n').onclick=closeDlg}
 
 /* ---------- MAP ---------- */
 let pickN=0,actN=0;
 const artUrl=n=>`url("${new URL(`art/${n}.webp`,document.baseURI).href}")`;
 const reached=()=>ACTS.filter(a=>a.from<=Math.min(S.node,FOES.length-1)).length;
-function goMap(){show('map');if(S.loot)return void lootStep();if(S.scene)return goScene(S.scene);pickN=Math.min(S.node,FOES.length-1);actN=actOf(pickN);drawMap()}
+function goMap(){show('map');if(S.loot)return void lootStep();if(S.scene)return goScene(S.scene);pickN=Math.min(S.node,FOES.length-1);actN=actOf(pickN);drawMap();if(skillDue())skillStep()}
 function drawMap(){const A=ACTS[actN],L=[];for(let i=A.from;i<=A.to;i++)L.push(i);const at=i=>[FOES[i].x*3,FOES[i].y*2],seg=b=>{let d=`M${at(A.from)}`;for(let i=A.from+1;i<=b;i++){const p=at(i-1),q=at(i),s=i%2?1:-1;d+=`Q${(p[0]+q[0])/2+s*(q[1]-p[1])*.16} ${(p[1]+q[1])/2-s*(q[0]-p[0])*.16} ${q[0]} ${q[1]}`}return d},far=Math.min(A.to,S.node);
   $('#map .land').style.setProperty('--map',artUrl(A.map));
   $('#land').innerHTML=`<svg viewBox="0 0 300 200" preserveAspectRatio="none" aria-hidden="true"><path d="${seg(A.to)}" fill="none" stroke="#120809" stroke-width="2.6" opacity=".55"/><path d="${seg(A.to)}" fill="none" stroke="#efe3c8" stroke-width=".9" stroke-dasharray="2.2 2.2" opacity=".55"/>${far>A.from?`<path d="${seg(far)}" fill="none" stroke="#ffc85a" stroke-width="1.3"/>`:''}</svg>`+
@@ -91,7 +91,7 @@ function drawMap(){const A=ACTS[actN],L=[];for(let i=A.from;i<=A.to;i++)L.push(i
   const f=FOES[pickN],lock=pickN>S.node,new_=pickN>=S.node?giftOf(pickN,[...S.deck,...S.spare]):[];
   $('#dos').innerHTML=`<div class="face" style="background-image:url(art/${foeArt(f)}.webp)${lock?';filter:brightness(.35) grayscale(.7)':''}"></div><div class="body"><h2>${f.n}</h2><div class="pl">${f.title?f.title[0].toUpperCase()+f.title.slice(1)+'. ':''}${f.place}</div><p>${f.story}</p><dl><dt>Health</dt><dd>${f.hp}${f.cap?`, starts with ${f.cap} extra mana`:''}</dd><dt>Power</dt><dd>${f.pow.n}. ${powText(f)}</dd>${f.trait?`<dt>${f.boss?'Boss':'Trait'}</dt><dd>${f.trait}</dd>`:''}${new_.length?`<dt>Unlocks</dt><dd>${[...new Set(new_)].map(i=>C[i].n).join(', ')}</dd>`:''}</dl><div>${lock?'<button class="btn" disabled>Locked</button>':`<button class="btn" id="fight">${pickN<S.node?'Fight again':'Fight'}</button>`}</div></div>`;
   $('#dos').scrollTop=0;const b=$('#fight');if(b)b.onclick=()=>startBattle(pickN);
-  $('#mrel').innerHTML=S.relics.map(r=>`<button class="relic" data-r="${r}" aria-label="${RELIC[r].n}">${IC[r]}</button>`).join('');$('#mdeck').innerHTML=`Deck (${S.deck.length})${S.fresh?.length?'<i class="dot"></i>':''}`;score()}
+  $('#mrel').innerHTML=S.relics.map(r=>`<button class="relic" data-r="${r}" aria-label="${RELIC[r].n}">${IC[r]}</button>`).join('');const mp=$('#mpow');mp.className='pw r'+skillRank(S.skill);mp.style=skillVars(S.hero,S.skill);mp.innerHTML=emblem(S.hero,S.skill);mp.setAttribute('aria-label','Your power: '+powAt(S.hero,S.skill).n);$('#mdeck').innerHTML=`Deck (${S.deck.length})${S.fresh?.length?'<i class="dot"></i>':''}`;score()}
 $('#mact').onclick=e=>{const b=e.target.closest('[data-a]');if(!b||b.disabled)return;actN=+b.dataset.a;const A=ACTS[actN];pickN=S.node>=A.from&&S.node<=A.to?S.node:A.from;sfx.click();drawMap()};
 /* story pictures between the acts */
 const SCENE={
@@ -136,10 +136,10 @@ const heroEl=s=>$('#hero'+s),elOf=t=>isH(t)?heroEl(hs(t)):toks.get(t),at=t=>{con
 /* the opponent on screen: a campaign foe, or another player in a duel */
 let duel=null;
 const foeInfo=()=>G.foe!=null?FOES[G.foe]:{...HERO[G.p[1].hero],n:duel?.foe||HERO[G.p[1].hero].n,id:G.p[1].hero,sky:'castle'};
-function buildBars(){const f=foeInfo(),h=HERO[G.p[0].hero];
+function buildBars(){const f=foeInfo(),me=G.p[0],h=HERO[me.hero],pw=powOf(G,0);
   const face=(s,id)=>`<div class="hero" id="hero${s}" data-t="h${s}"><div class="pic" style="${pic(id,1)}"></div><div class="frm" style="background-image:url(art/tok-${s?'foe':'hero'}.webp)"></div><div class="ar">${IC.arSt}<b></b></div><div class="hp">${IC.heart}<b></b></div></div>`;
   $('#bar1').innerHTML=`<div class="side l"><div class="fan" id="fan"></div></div>${face(1,foeArt(f))}<div class="side r" style="padding-right:${duel&&innerWidth>560?174:118}px"><div class="hn">${duel?safe(f.n):f.n}</div><div class="mana" id="mana1"></div></div>`;
-  $('#bar0').innerHTML=`<div class="side l"><div class="cnt" id="cnt0" title="Cards left in your deck"></div></div>${face(0,h.art)}<button class="pw" id="pow" aria-label="${h.pow.n}: ${h.pow.txt} Costs ${powCost(G,0)} mana.">${IC[{knight:'order',mage:'dragon',binder:'beast',grave:'grave',storm:'storm'}[G.p[0].hero]]}<b>${powCost(G,0)}</b></button><div class="side r"><div class="mana" id="mana0"></div></div>`;
+  $('#bar0').innerHTML=`<div class="side l"><div class="cnt" id="cnt0" title="Cards left in your deck"></div></div>${face(0,h.art)}<button class="pw r${skillRank(me.skill)}" id="pow" style="${skillVars(me.hero,me.skill)}" aria-label="${pw.n}: ${pw.txt} Costs ${powCost(G,0)} mana.">${emblem(me.hero,me.skill)}<b>${powCost(G,0)}</b><span class="tip"><strong>${pw.n}</strong> ${pw.txt}</span></button><div class="side r"><div class="mana" id="mana0"></div></div>`;
   $('#battle').style.setProperty('--tint',TINT[f.sky]);$('#row0').innerHTML=$('#row1').innerHTML=$('#hand').innerHTML='';toks.clear();hc.clear()}
 function mkTok(s,x){const e=document.createElement('button');e.className='tok';e.dataset.s=s;e.dataset.t=x.u;e.innerHTML=`<div class="pic" style="${pic(x.id,1)}"></div><div class="frm"></div><div class="stars"></div><div class="tw">${IC.fuse}</div><div class="ic"></div><div class="kw"></div><div class="st at">${IC.aSt}<b></b></div><div class="st df">${IC.hSt}<b></b></div><div class="wd"></div>`;return e}
 function updTok(e,x,s){const c=C[x.id],g=has(x,'guard');e.querySelector('.frm').style.backgroundImage=`url(art/tok-${g?'guard':c.f}.webp)`;const A=e.querySelector('.at b'),D=e.querySelector('.df b');A.textContent=x.a;D.textContent=Math.max(0,x.h);A.className=x.a>c.a?'up':x.a<c.a?'dn':'';D.className=x.h<x.m?'dn':x.h>c.d?'up':'';
@@ -165,7 +165,7 @@ function syncHand(){const h=G.p[0].hand,keep=new Set(h.map(c=>c.u)),n=h.length,w
     const k=i-(n-1)/2,big=e.classList.contains('big'),x=k*stp;const z=Math.max(1.2,Math.min(248,innerWidth*.62,innerHeight*.5)/LAY.cw),lim=innerWidth/2-LAY.cw*z/2-6;
     if(!e.classList.contains('drag')){const b=big&&bigSpot(inp.touch&&innerHeight<520?-lim:Math.max(-lim,Math.min(lim,x)),z,e.offsetHeight/LAY.cw,sel?.k==='card'&&sel.u===c.u?valid():[]);e.style.translate=b?`${b.x}px ${b.y}px`:`${x}px ${k*k*Math.min(2.4,26/(n*n))*2+LAY.cw*.03}px`;e.style.rotate=big?'0deg':`${k*Math.min(3,16/n)}deg`;e.style.scale=b?b.z:1;e.style.zIndex=big?30:i}
     const ok=G.act===0&&!busy&&!G.over&&canPlay(G,0,c);e.classList.toggle('can',ok&&!(sel&&sel.k==='card'&&sel.u===c.u));e.classList.toggle('no',G.act===0&&!ok&&!busy);e.classList.toggle('picked',sel?.k==='card'&&sel.u===c.u)})}
-function valid(){if(!sel||!G)return[];if(sel.k==='unit'){const f=findU(G,sel.u);return f?[...(ready(f.x)?attackable(G,0):[]),...twins(G,0,sel.u)]:[]}if(sel.k==='pow')return targets(G,0,HERO[G.p[0].hero].pow.tg);const c=G.p[0].hand.find(c=>c.u===sel.u),d=c&&C[c.id];return d&&d.tg&&canPlay(G,0,c)?targets(G,0,d.tg):[]}
+function valid(){if(!sel||!G)return[];if(sel.k==='unit'){const f=findU(G,sel.u);return f?[...(ready(f.x)?attackable(G,0):[]),...twins(G,0,sel.u)]:[]}if(sel.k==='pow')return targets(G,0,powOf(G,0).tg);const c=G.p[0].hand.find(c=>c.u===sel.u),d=c&&C[c.id];return d&&d.tg&&canPlay(G,0,c)?targets(G,0,d.tg):[]}
 function render(){if(!G)return;if(LAY.W<900&&LAY.n!==Math.max(4,G.p[0].b.length,G.p[1].b.length))return layout();syncRow(0);syncRow(1);syncHand();
   for(const s of[0,1]){const p=G.p[s],h=heroEl(s);h.querySelector('.hp b').textContent=Math.max(0,p.hp);h.querySelector('.hp b').className=p.hp<p.max?'dn':'';h.querySelector('.ar b').textContent=p.armor;h.classList.toggle('arm',p.armor>0);
     $('#mana'+s).innerHTML=`${IC.gem.replace('<svg','<svg class="on"')}<span>${p.mana}/${p.cap}</span>${s?'':`<span class="cr">${Array.from({length:10},(_,i)=>i<p.cap?IC.gem.replace('<svg',`<svg class="on" style="opacity:${i<p.mana?1:.25}"`):'').join('')}</span>`}`}
@@ -176,7 +176,7 @@ function render(){if(!G)return;if(LAY.W<900&&LAY.n!==Math.max(4,G.p[0].b.length,
   if(mine)hint()}
 function hint(t){const h=$('#hint');if(t!=null){h.textContent=t;return}
   if(!sel){h.textContent=G.p[1].b.some(x=>has(x,'guard'))&&G.p[0].b.some(ready)?'Guards must be attacked first.':'';return}
-  if(sel.k==='unit'){const t=twins(G,0,sel.u).length,r=ready(findU(G,sel.u).x);h.textContent=t&&r?'Attack, or choose its twin to fuse.':t?'Choose its twin to fuse them.':'Choose what to attack.'}else if(sel.k==='pow')h.textContent='Choose a target.';
+  if(sel.k==='unit'){const t=twins(G,0,sel.u).length,r=ready(findU(G,sel.u).x);h.textContent=t&&r?'Attack, or choose its twin to fuse.':t?'Choose its twin to fuse them.':'Choose what to attack.'}else if(sel.k==='pow')h.textContent=powOf(G,0).txt;
   else{const c=G.p[0].hand.find(c=>c.u===sel.u),d=C[c.id],p=G.p[0];h.textContent=d.c>p.mana?`Needs ${d.c} mana. You have ${p.mana}.`:!canPlay(G,0,c)?(d.f!=='spell'||d.on?.some(o=>o.o==='summon')&&p.b.length>=MAXB?'Your side of the board is full.':'No target for this card right now.'):valid().length?`Choose ${TGT[d.tg]}.`:'Tap the board to play it.'}}
 
 /* ---------- PLAYER INPUT: tap-tap or drag, same result ---------- */
@@ -192,7 +192,7 @@ bt.addEventListener('pointerdown',e=>{ptr.x=e.clientX;ptr.y=e.clientY;if(e.butto
   const c=e.target.closest('.hcard'),t=e.target.closest('.tok'),p=e.target.closest('#pow');Object.assign(inp,{down:1,drag:0,x:e.clientX,y:e.clientY,touch:e.pointerType!=='mouse',src:c?{k:'card',u:+c.dataset.u}:t&&t.dataset.s==='0'?{k:'unit',u:+t.dataset.t}:p?{k:'pow'}:null,held:0});
   clearTimeout(inp.lt);if(t&&inp.touch)inp.lt=setTimeout(()=>{inp.held=1;peek(+t.dataset.t)},340)});
 addEventListener('pointermove',e=>{ptr.x=e.clientX;ptr.y=e.clientY;
-  if(inp.down&&inp.src&&!inp.drag&&Math.hypot(ptr.x-inp.x,ptr.y-inp.y)>10){clearTimeout(inp.lt);peek();if(srcOk(inp.src)&&!(inp.src.k==='pow'&&!HERO[G.p[0].hero].pow.tg)){inp.drag=1;setSel(inp.src);if(sel.k==='card'){const el=hc.get(sel.u);inp.free=!valid().length;if(inp.free){el.classList.remove('big');el.classList.add('drag')}}}else inp.src=null}
+  if(inp.down&&inp.src&&!inp.drag&&Math.hypot(ptr.x-inp.x,ptr.y-inp.y)>10){clearTimeout(inp.lt);peek();if(srcOk(inp.src)&&!(inp.src.k==='pow'&&!powOf(G,0).tg)){inp.drag=1;setSel(inp.src);if(sel.k==='card'){const el=hc.get(sel.u);inp.free=!valid().length;if(inp.free){el.classList.remove('big');el.classList.add('drag')}}}else inp.src=null}
   if(inp.drag&&inp.free&&sel){const el=hc.get(sel.u),r=$('#hand').getBoundingClientRect();if(el){el.style.translate=`${ptr.x-r.left-r.width/2}px ${ptr.y-r.bottom+LAY.cw*.7}px`;el.style.rotate='0deg';el.style.scale=1}}
   if(!inp.touch||!inp.down)hover(e)});
 addEventListener('pointerup',e=>{clearTimeout(inp.lt);if(!inp.down)return;inp.down=0;if(inp.held){peek();return}const s=sel,x=e.clientX,y=e.clientY;
@@ -204,7 +204,7 @@ function tap(el,x,y){if(!G||busy||G.over||G.act!==0||!el.closest)return;if(el.cl
   if(sel&&t!=null&&V.includes(t))return void doIt(sel,t);
   const c=el.closest('.hcard'),p=el.closest('#pow');
   if(c){const u=+c.dataset.u;sfx.card();if(sel?.k==='card'&&sel.u===u){if(srcOk(sel)&&!V.length)return void doIt(sel,null);return setSel(null)}return setSel({k:'card',u})}
-  if(p){if(!canPow(G,0))return hint(G.p[0].pow?'You used your power this turn.':'Not enough mana, or no target.');if(!HERO[G.p[0].hero].pow.tg)return void doIt({k:'pow'},null);return setSel(sel?.k==='pow'?null:{k:'pow'})}
+  if(p){if(!canPow(G,0))return hint(G.p[0].pow?'You used your power this turn.':'Not enough mana, or no target.');if(!powOf(G,0).tg)return void doIt({k:'pow'},null);return setSel(sel?.k==='pow'?null:{k:'pow'})}
   if(t!=null&&!isH(t)&&toks.get(t)?.dataset.s==='0'){const q={k:'unit',u:t};if(sel?.k==='unit'&&sel.u===t)return setSel(null);if(srcOk(q)){sfx.click();return setSel(q)}const u=findU(G,t).x;setSel(null);return hint(u.ice?'Frozen. It thaws at the end of your turn.':u.used?'It has already attacked this turn.':u.a<1?'It has no attack.':'It can attack from your next turn.')}
   if(sel?.k==='unit'&&t!=null){hint('A Guard is in the way.');return}
   if(sel?.k==='card'&&srcOk(sel)&&!V.length&&onBoard(y))return void doIt(sel,null);
@@ -301,7 +301,7 @@ const FX={
     e.animate(f,{duration:calm?160:430});await sleep(c.f==='slime'?215:310);const p=mid(e),el=FE[c.f];
     if(c.f==='slime'){sfx.splat();burst(p.x,p.y+p.h*.35,base(x.id)==='acid'?'acid':'goo',c.c>5?34:14,c.c>5?1.4:.8)}else{big?sfx.heavy():sfx.hit();burst(p.x,p.y+p.h*.4,'dust',big?34:14,big?1.5:.9);if(c.f!=='goblin')burst(p.x,p.y,el,big?30:12,big?1.3:.8)}
     ring(p.x,p.y+p.h*.2,EL[el][0],p.w*(big?1.9:1.2),420);shake(big?14:c.c>=4?7:3);if(c.f==='dragon'||id0(x.id)){sfx.roar();flash(p.x,p.y,EL[c.fx==='frost'?'frost':'fire'][0],240,420)}await sleep(150);e.style.zIndex=''},
-  async cast(s,o,x,L){const src=o.me?at(o.me.u):at('h'+s);if(o.spell){const f=CAST[base(o.spell)];const key=o.cid??o;if(cast0===key){if(f?.again){await sleep(220);f.again(src,L,s)}return}cast0=key;if(f)return f(src,L,s)}
+  async cast(s,o,x,L){if(await skillCast(s,o,x,L))return;const src=o.me?at(o.me.u):at('h'+s);if(o.spell){const f=CAST[base(o.spell)];const key=o.cid??o;if(cast0===key){if(f?.again){await sleep(220);f.again(src,L,s)}return}cast0=key;if(f)return f(src,L,s)}
     const mine=o.me&&ARRIVE[base(o.me.id)];if(mine&&(L.length||x.o==='gift'||x.o==='steal'))return mine(src,L,s);
     if(o.burn){sfx.fire();const b=rowBox(1-s);for(const t of L)breath({x:at(t).x,y:-20},at(t),'fire',260);await sleep(420);return}
     if(x.o==='dmg'){if(!L.length)return;const me=o.me&&C[o.me.id],el=me?{fire:'fire',frost:'frost',fireball:'fire',bolt:'arcane',soul:'soul',lightning:'arcane'}[me.fx]||(me.f==='dragon'?'fire':'shadow'):{mother:'goo',screech:'rage',threefold:'rage',vharoth:'fire',archmage:'arcane',torch:'dust'}[foeInfo().id]&&s===1?{screech:'rage',threefold:'rage',vharoth:'fire',archmage:'arcane',torch:'dust'}[foeInfo().id]||'fire':s===1&&foeInfo().el||'fire';
@@ -383,7 +383,7 @@ const liveFX=id=>new Proxy(FX,{get:(o,k)=>async(...a)=>{if(on(id))return o[k](..
 
 /* ---------- BATTLE FLOW ---------- */
 function openBattle(){runId++;sel=null;show('battle');buildBars();E=makeEngine(G,liveFX(runId));$('#ban').innerHTML='';$('#reveal').innerHTML='';hint('');layout()}
-async function startBattle(i){closeDlg();if(S.deck.length<MIN||S.deck.length>MAX){dialog(`<h2>Your deck is not ready</h2><p>It needs ${MIN} to ${MAX} cards and has ${S.deck.length}.</p><div class="rowb"><button class="btn" id="y">Change the deck</button><button class="btn alt" id="n">Close</button></div>`);$('#y').onclick=()=>{closeDlg();goDeck()};$('#n').onclick=closeDlg;return}G=newBattle(S.hero,S.deck,S.relics,i);busy=true;S.battle=null;openBattle();const id=runId,f=FOES[i];sfx.horn();say(f.line,2600);await banner(f.n,1500);if(!on(id))return;mulligan(id)}
+async function startBattle(i){closeDlg();if(S.deck.length<MIN||S.deck.length>MAX){dialog(`<h2>Your deck is not ready</h2><p>It needs ${MIN} to ${MAX} cards and has ${S.deck.length}.</p><div class="rowb"><button class="btn" id="y">Change the deck</button><button class="btn alt" id="n">Close</button></div>`);$('#y').onclick=()=>{closeDlg();goDeck()};$('#n').onclick=closeDlg;return}G=newBattle(S.hero,S.deck,S.relics,i,S.skill);busy=true;S.battle=null;openBattle();const id=runId,f=FOES[i];sfx.horn();say(f.line,2600);await banner(f.n,1500);if(!on(id))return;mulligan(id)}
 function mulligan(id){const h=G.p[0].hand,out=new Set();const d=dialog(`<h2>Your first hand</h2><p>Tap the cards you want to replace.</p><div class="pickrow ${h.length>4?'four five':h.length>3?'four':''}">${h.map(c=>`<button data-u="${c.u}">${cardHTML(c.id)}</button>`).join('')}</div><button class="btn" id="n">Keep this hand</button>`);
   d.querySelector('.pickrow').onclick=e=>{const b=e.target.closest('[data-u]');if(!b)return;const u=+b.dataset.u;sfx.card();out.has(u)?out.delete(u):out.add(u);b.classList.toggle('x');$('#n').textContent=out.size?`Replace ${out.size} and begin`:'Keep this hand'};
   $('#n').onclick=async()=>{closeDlg();if(duel)return duelKeep([...out]);const p=G.p[0];if(out.size){const back=p.hand.filter(c=>out.has(c.u));p.hand=p.hand.filter(c=>!out.has(c.u));for(let i=0;i<back.length;i++)p.hand.push(p.deck.pop());p.deck.push(...back);shuffle(p.deck);render()}await E.begin(0);if(!on(id))return;busy=false;S.battle=G;save();render()}}

@@ -9,6 +9,7 @@ A dark medieval fantasy card game for the browser. Fight your way through a camp
 - 5 heroes and 161 cards to collect: goblins, slimes, dragons, undead, dwarves, elves, ice creatures, angels and demons
 - Campaign in three acts with 28 fights, bosses, relics and a story
 - Every foe unlocks new cards for your campaign deck, and the fights get harder the further you go
+- Hero powers that grow after Act I and Act II, with two ways to choose from for every hero
 - Fuse two or three copies of a card into a stronger one
 - Duels for two players with open games, rematches and reconnecting
 - Deck builder for duels, with test battles and card suggestions from the computer
@@ -73,6 +74,7 @@ The title screen shows the version. When the desktop app starts, it asks GitHub 
 
 - When a deck is empty, the cards that were used are shuffled back in. Nobody runs out of cards.
 - A campaign that was started before version 2 goes on in Act II, and the cards of the foes you have beaten are added to your collection.
+- Hero powers grow only in the campaign. In duels every hero keeps the first power, so that duels stay fair.
 - A turn lasts 100 seconds. A player who loses the connection has 60 seconds to come back. Change this with the variables `TURN_SECONDS` and `AWAY_SECONDS`.
 - Both players of a duel should have the same version. The game says so when they do not, and lets them play anyway.
 - The rules of a duel run on the server. A browser never receives the other player's hand.
@@ -90,6 +92,7 @@ The title screen shows the version. When the desktop app starts, it asks GitHub 
 | `public/js/marks.js` | Cracks, burns and frost on the cards that are hit, and splashes from card to card |
 | `public/js/legends.js`, `public/js/legends2.js` | The own attack of every legendary card |
 | `public/js/spells.js` | Spells whose painting comes alive over the table |
+| `public/js/skills.js` | Choosing a stronger hero power, and its animations |
 | `public/js/build.js` | Deck builder |
 | `public/js/coach.js` | Test battles and card suggestions |
 | `public/js/music.js` | Which music plays when, and the volume menu |
