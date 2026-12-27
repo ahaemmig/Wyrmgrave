@@ -124,8 +124,13 @@ async function forge(q){for(const u of q.use){const L=S.spare.includes(u)?S.spar
   f.insertAdjacentHTML('beforeend',cardHTML(q.to)+'<button class="btn" id="fdone">Keep it</button>');const k=f.querySelector('.card');k.style.setProperty('--w',Math.min(290,innerWidth*.66,innerHeight*.46)+'px');k.animate([{transform:'translate(-50%,-50%) scale(.1) rotateY(540deg)',filter:'brightness(5)'},{transform:'translate(-50%,-50%) scale(1.18) rotateY(0deg)',filter:'brightness(1.5)',offset:.55},{transform:'translate(-50%,-50%)',filter:'none'}],{duration:calm?200:760,easing:'ease-out'});
   const st=[...k.querySelectorAll('.stars svg')];st.forEach(s=>s.style.opacity=0);await sleep(620);for(const s of st){s.style.opacity=1;s.animate([{transform:'scale(5) rotate(-90deg)',opacity:0},{transform:'none',opacity:1}],{duration:200});sfx.star();const p=mid(s);await sleep(170);burst(p.x,p.y,'holy',14,.8)}
   $('#fdone').onclick=()=>{f.remove();goDeck()};$('#fdone').focus({preventScroll:true})}
-const kwOf=(id,x)=>{const t=cardText(id).join(' ');return Object.keys(KW).filter(k=>x?has(x,k)||t.includes('ive a friendly creature Ward')&&k==='ward':(C[id].k||[]).includes(k)||id==='wardlight'&&k==='ward')};
-const kwHTML=(id,x)=>{const L=kwOf(id,x).map(k=>`<div><b>${KW[k][0]}</b> ${KW[k][1]}</div>`);if(/[Ff]reeze/.test(cardText(id).join(' '))||x?.ice)L.push('<div><b>Freeze</b> A frozen creature misses its next turn.</div>');return L.length?`<div class="kws">${L.join('')}</div>`:''};
+/* the words on a card that need explaining; x is the creature on the board, which may have gained or used up some */
+const WORDS={arrival:['Arrival','Happens when you play it from your hand.'],last:['Last breath','Happens when it dies.'],freeze:['Freeze','A frozen creature misses its next turn.'],armor:['Armor','Takes damage before your health does.']};
+const kwOf=(id,x)=>{const t=cardText(id).join(' ');return Object.keys(KW).filter(k=>x&&has(x,k)||new RegExp(`\\b${KW[k][0]}\\b`).test(t)&&(!x||!C[id].k?.includes(k)||['ward','undying','veil'].includes(k)))};
+const kwHTML=(id,x)=>{const c=C[id],t=cardText(id).join(' '),ops=[...(x?[]:c.on||[]),...(c.last||[]),...(c.eot||[])],row=(n,w)=>`<div><b>${n}</b> ${w}</div>`,L=kwOf(id,x).map(k=>row(KW[k][0],KW[k][1]+(x&&!has(x,k)&&c.k?.includes(k)?' Already used up.':'')));
+  const w=k=>L.push(row(...WORDS[k]));if(/[Ff]reeze|frozen/.test(t)||has({k:c.k||[]},'chill')||x?.ice)w('freeze');if(!x&&/Arrival:/.test(t))w('arrival');if(c.last)w('last');if(ops.some(o=>o.o==='armor'))w('armor');
+  for(const i of new Set(ops.filter(o=>o.id&&o.id!==id).map(o=>o.id)))L.push(row(C[i].n,`${C[i].a} attack, ${C[i].d} defense${C[i].k?.length?', '+C[i].k.map(k=>KW[k][0]).join(', '):''}.`));
+  return L.length?`<div class="kws">${L.join('')}</div>`:''};
 
 /* ---------- BATTLE SCREEN ---------- */
 let G=null,E=null,busy=false,sel=null,runId=0;const toks=new Map(),hc=new Map();
