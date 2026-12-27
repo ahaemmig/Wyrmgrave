@@ -132,6 +132,7 @@ h1,h2,h3,p{margin:0}h1,h2,h3{font-family:var(--disp);font-weight:600;line-height
 .tok>*,.hero>*{position:absolute;pointer-events:none}
 .tok .pic,.hero .pic{inset:.95em 1em .9em;border-radius:48% 48% .9em .9em/40% 40% .8em .8em;background-size:128%;background-position:50% 5%;background-color:#1a1113}
 .tok .frm,.hero .frm{inset:0;background-size:100% 100%}
+.mk{inset:.35em .35em .45em;width:calc(100% - .7em);height:calc(100% - .8em);border-radius:46% 46% 1.1em 1.1em/38% 38% .9em .9em}.mk.lit{mix-blend-mode:screen}.mk.fl{position:absolute;inset:auto;border-radius:0;pointer-events:none}
 .tok .st{z-index:2}.tok .st,.hero .hp,.hero .ar{width:3.7em;height:3.7em;display:grid;place-items:center;bottom:-.55em}
 .tok .st b,.hero .hp b,.hero .ar b{position:relative;font:800 2.35em/1 var(--text);color:#fff;text-shadow:0 0 .12em #000,0 .05em .1em #000,0 0 .3em #000}
 .tok .st svg,.hero .hp svg,.hero .ar svg{position:absolute;inset:0;width:100%;height:100%;filter:drop-shadow(0 .15em .15em #000a)}

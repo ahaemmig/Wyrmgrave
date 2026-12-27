@@ -17,8 +17,6 @@ function texture(key,S,f,color){if(TEX[key])return TEX[key];const c=document.cre
   x.putImageData(im,0,0);return TEX[key]=c}
 const puffTex=(v,c)=>TEX['p'+v+c]||(()=>{const n=cloudNoise(v+3);return texture('p'+v+c,72,(x,y)=>{const d=Math.hypot(x,y),k=n(x*2.6+9,y*2.6+9);return(k*1.75-.28-d*.62)*Math.max(0,Math.min(1,(1-d)*3.2))},c)})();
 const scorchTex=v=>TEX['s'+v]||(()=>{const n=cloudNoise(v+11);return texture('s'+v,128,(x,y)=>{const d=Math.hypot(x,y)+(n(x*3+9,y*3+9)-.5)*.75;return(1-d)*1.7},'#0b0605')})();
-/* glowing cracks inside a scorch mark */
-const crackTex=(v,c)=>TEX['c'+v+c]||(()=>{const n=cloudNoise(v+23),m=cloudNoise(v+31);return texture('c'+v+c,128,(x,y)=>{const d=Math.hypot(x,y);return Math.max(0,1-Math.abs(n(x*3.4+9,y*3.4+9)-.5)*20)*Math.max(0,1.05-d*1.25)*(.35+m(x*5+9,y*5+9))},c)})();
 /* frost creeping over a surface: needles that branch */
 function rimeTex(){if(TEX.rime)return TEX.rime;const c=document.createElement('canvas');c.width=c.height=192;const x=c.getContext('2d');x.translate(96,96);x.lineCap='round';x.strokeStyle='#e8f8ff';
   const arm=(L,w,d)=>{if(L<5)return;x.lineWidth=w;x.beginPath();x.moveTo(0,0);x.lineTo(L,0);x.stroke();if(!d)return;for(let q=.22;q<.95;q+=.16)for(const s of[-1,1]){x.save();x.translate(L*q,0);x.rotate(s*R(.75,1.05));arm(L*(1-q)*.55,w*.6,d-1);x.restore()}};
@@ -26,7 +24,7 @@ function rimeTex(){if(TEX.rime)return TEX.rime;const c=document.createElement('c
   const g=x.createRadialGradient(0,0,8,0,0,92);g.addColorStop(0,'#dff5ff88');g.addColorStop(1,'#9fdcf700');x.globalAlpha=1;x.fillStyle=g;x.fillRect(-96,-96,192,192);return TEX.rime=c}
 const FLAME=['#fff0b4','#ffb63a','#ff7318','#c9300c','#6e1408'],MIST=['#f2fcff','#bfe9fb','#8fcdeb'];
 /* made while the title screen is up, so that the first fireball does not stutter */
-setTimeout(()=>{for(let v=0;v<3;v++){for(const c of[...FLAME,...MIST,'#241c1a'])puffTex(v,c)}scorchTex(0);scorchTex(1);crackTex(0,'#ff7a1e');crackTex(1,'#ff7a1e');rimeTex();for(let v=0;v<3;v++)billowTex(v);runeTex('#58c8ff');for(const c of Object.values(BEAM)){streamTex(c[0]);streamTex(c[1]);streamTex(c[2]);streamTex(c[2],1)}},600);
+setTimeout(()=>{for(let v=0;v<3;v++){for(const c of[...FLAME,...MIST,'#241c1a'])puffTex(v,c)}scorchTex(0);scorchTex(1);rimeTex();for(let v=0;v<3;v++)billowTex(v);runeTex('#58c8ff');for(const c of Object.values(BEAM)){streamTex(c[0]);streamTex(c[1]);streamTex(c[2]);streamTex(c[2],1)}},600);
 
 /* ---- building blocks: each draws many particles as one effect ---- */
 /* soft clouds; every q has x, y, vx, vy, s size, life and may have dl delay, gr growth, up lift, a opacity */
@@ -64,13 +62,9 @@ function embers(x,y,n,o={}){n=amount(n);const w=o.w||30,L=[],f=o.force||150;for(
 function sparkFall(x,y,n,c,floor,f=300){n=amount(n);const L=[];for(let i=0;i<n;i++){const a=R(-3.1,0);L.push({x,y,vx:Math.cos(a)*R(.3,1)*f,vy:Math.sin(a)*R(.3,1.1)*f,life:R(.35,.85)})}
   add({n:n/2,max:.85,draw(k,g,dt){const t=k*.85;g.globalCompositeOperation='lighter';g.lineCap='round';g.lineWidth=2;for(const q of L){const u=t/q.life;if(u>=1)continue;q.vy+=900*dt;q.x+=q.vx*dt;q.y+=q.vy*dt;if(q.y>floor&&q.vy>0){q.y=floor;q.vy*=-.45;q.vx*=.7}
       g.globalAlpha=1-u*u;g.strokeStyle=u<.4?'#ffffff':c;g.beginPath();g.moveTo(q.x,q.y);g.lineTo(q.x-q.vx*.028,q.y-q.vy*.028);g.stroke()}}})}
-/* a burnt mark that glows, cools and fades */
-function scorch(p,s,c='#ff7a1e',ms=2800){const v=Math.random()*2|0,W=118*s,r=R(0,6.28),dark=scorchTex(v),crack=crackTex(v,c);
-  add({max:ms/1000,draw(k,g){const fade=k<.05?k/.05:k<.45?1:1-(k-.45)/.55;g.translate(p.x,p.y+(p.h||0)*.08);g.scale(1,.92);g.rotate(r);g.globalAlpha=.66*fade;g.drawImage(dark,-W/2,-W/2,W,W);
-    const heat=Math.max(0,1-k*1.45);g.globalCompositeOperation='lighter';g.globalAlpha=heat*(calm?.8:.82+.18*Math.sin(k*70));g.drawImage(crack,-W/2,-W/2,W,W);if(heat>.4)g.drawImage(crack,-W/2,-W/2,W,W)}})}
 
 /* ---- FIRE ---- */
-function fireHit(p,pw=1){const s=sizeOf(p,pw),h=p.h||120,w=p.w||100;flash(p.x,p.y,'#ff9a2e',120*s,300);scorch(p,s);if(calm){embers(p.x,p.y,20*s,{w:w*.4});return}
+function fireHit(p,pw=1){const s=sizeOf(p,pw),h=p.h||120,w=p.w||100;flash(p.x,p.y,'#ff9a2e',120*s,300);crackCard(p,'fire',pw);if(calm){embers(p.x,p.y,20*s,{w:w*.4});return}
   const ball=[],lick=[],smoke=[];
   for(let i=amount(17*pw);i--;){const a=R(0,6.28),v=R(40,330)*s;ball.push({x:p.x,y:p.y,vx:Math.cos(a)*v,vy:Math.sin(a)*v*.85,s:R(42,72)*s,gr:.9,up:160,life:R(.3,.56),a:.85})}
   for(let i=amount(17*pw);i--;){const u=R(-.52,.52);lick.push({x:p.x+u*w,y:p.y+h*R(.24,.5),vx:-u*30,vy:R(-110,-40),s:R(28,50)*s,gr:-.35,up:R(190,420)*Math.sqrt(s),life:R(.3,.6),dl:R(.05,.62),a:.72})}
@@ -123,8 +117,8 @@ async function iceHit(p,pw=1){const s=sizeOf(p,pw),h=p.h||120,w=p.w||100,n=calm?
   add({n:n+F.length/2,max:end,draw(k,g,dt){const t=k*end;g.save();const q=Math.min(1,t/GROW),z=W*(.35+.65*q);g.globalAlpha=.8*(t<burstAt?q:1-(t-burstAt)/(end-burstAt));g.globalCompositeOperation='lighter';g.drawImage(rime,p.x-z/2,p.y-z/2,z,z);g.restore();
     if(t<burstAt||calm){g.globalAlpha=t<burstAt?.94:Math.max(0,.94*(1-(t-burstAt)/(end-burstAt)));for(const c of K){const u=Math.max(0,Math.min(1,(t-c.d)/(GROW-.09))),e=1-(1-u)**3;if(!u)continue;const j=t>GROW&&!calm?R(-1,1):0;g.save();g.translate(c.x+j,c.y);g.rotate(c.a);crystal(g,c.w*(.5+.5*e),c.h*e);g.restore()}return}
     for(const f of F){const u=(t-burstAt)/f.l;if(u>=1)continue;f.vy+=820*dt;f.x+=f.vx*dt;f.y+=f.vy*dt;f.r+=f.vr*dt;g.save();g.globalAlpha=1-u*u;g.translate(f.x,f.y);g.rotate(f.r);g.fillStyle=['#e6f9ff','#86c9ea','#3b80aa'][f.c];g.beginPath();g.moveTo(-f.s*.4,-f.s*.7);g.lineTo(f.s*.45,-f.s*.35);g.lineTo(f.s*.2,f.s*.8);g.lineTo(-f.s*.35,f.s*.3);g.fill();g.strokeStyle='#ffffffb0';g.lineWidth=1;g.stroke();g.restore()}}});
-  await sleep(calm?burstAt*2200:burstAt*1000);if(calm)return;
-  sfx.shatter();flash(p.x,p.y,'#a8e6ff',125*s,240);core(p.x,p.y,26*s,'#8fdcff',240,11);if(pw>1.25)ring(p.x,p.y,'#c8f0ff',150*s,420,9*s);mist(p,s);glitter(p,s)}
+  await sleep(calm?burstAt*2200:burstAt*1000);if(calm){crackCard(p,'frost',pw);return}
+  sfx.shatter();crackCard(p,'frost',pw);flash(p.x,p.y,'#a8e6ff',125*s,240);core(p.x,p.y,26*s,'#8fdcff',240,11);if(pw>1.25)ring(p.x,p.y,'#c8f0ff',150*s,420,9*s);mist(p,s);glitter(p,s)}
 /* a row of crystals that breaks out of the ground from a to b, each one bigger than the last */
 async function iceRow(a,b,pw=1,ms=230){if(calm)return;const d=Math.hypot(b.x-a.x,b.y-a.y),n=Math.max(4,Math.min(LITE?7:12,d/24|0)),K=[],ux=(b.x-a.x)/d,ux2=Math.max(-.6,Math.min(.6,ux)),T=ms/1000,end=T+.42;
   for(let i=0;i<n;i++){const u=(i+.5)/n;for(const o of LITE?[0]:[0,1]){const H=(26+44*u)*pw*R(.75,1.15)*(o?.6:1);K.push({x:a.x+(b.x-a.x)*u+R(-16,16),y:a.y+(b.y-a.y)*u+R(-3,14)+o*7,a:ux2*.7+R(-.3,.3),h:H,w:H*R(.24,.32),d:u*T})}}K.sort((p,q)=>p.y-q.y);
@@ -154,21 +148,16 @@ function crawl(p,ms=600,c='#7fe0ff',n=3){if(calm)return;const w=(p.w||100)/2,h=(
   const A=Array.from({length:LITE?Math.min(2,n):n},()=>({at:R(0,4),v:R(1.6,3.2)*(Math.random()<.5?-1:1),b:-1}));add({n:6,max:ms/1000,draw(k,g){const t=k*ms/1000;g.globalCompositeOperation='lighter';g.lineJoin='round';for(const q of A){if(t-q.b>.055){q.b=t;const s=q.at+q.v*t,l=R(.35,.8);q.P=[];for(let i=0;i<=8;i++){const e=edge(s+l*i/8);q.P.push({x:e.x+R(-6,6),y:e.y+R(-6,6)})}}strokeBolt(g,q.P,1,1.5,c,(1-k)*.95)}}})}
 /* the charge runs off over the ground beside the card, one jump after the other. It stays near the card, so no one takes it for a hit on a neighbour */
 function groundJumps(p,s,c,n=3){if(calm)return;for(const d of n>2?[-1,1]:[Math.random()<.5?-1:1]){let q={x:p.x+d*(p.w||100)*.42,y:p.y+(p.h||130)*.44};for(let i=0;i<n;i++){const e={x:q.x+d*R(7,17)*s,y:p.y+(p.h||130)*R(.54,.68)},f=q;setTimeout(()=>{const P=jag(f,{x:(f.x+e.x)/2,y:Math.min(f.y,e.y)-R(12,26)*s},.2).concat(jag({x:(f.x+e.x)/2,y:Math.min(f.y,e.y)-R(12,26)*s},e,.2));add({n:2,max:.2,draw(k,g){g.globalCompositeOperation='lighter';g.lineJoin='round';strokeBolt(g,P,Math.min(1,k*4),1.9,c,1-k)}});flash(e.x,e.y,c,22*s,180);sparkFall(e.x,e.y,4,c,e.y+4,130)},50+i*85);q=e}}}
-function stormHit(p,pw=1,c='#7fe0ff'){const s=sizeOf(p,pw);core(p.x,p.y,28*s,c,260,10);flash(p.x,p.y,c,115*s,280);scorch(p,s*.72,'#58c8ff',1300);sparkFall(p.x,p.y,24*pw,c,p.y+(p.h||130)*.52,330*s);crawl(p,460+260*pw,c,pw>1.2?4:3);groundJumps(p,s,c,pw>1.2?4:pw>.95?3:2);if(pw>1.25)ring(p.x,p.y,c,140*s,380,8*s);sfx.buzz()}
+function stormHit(p,pw=1,c='#7fe0ff'){const s=sizeOf(p,pw);core(p.x,p.y,28*s,c,260,10);flash(p.x,p.y,c,115*s,280);crackCard(p,c==='#7fe0ff'?'storm':'holy',pw);sparkFall(p.x,p.y,24*pw,c,p.y+(p.h||130)*.52,330*s);crawl(p,460+260*pw,c,pw>1.2?4:3);groundJumps(p,s,c,pw>1.2?4:pw>.95?3:2);if(pw>1.25)ring(p.x,p.y,c,140*s,380,8*s);sfx.buzz()}
 
 /* ---- HOLY LIGHT ---- */
 const GOLD=['#fffdf0','#ffe28a','#ffc23a','#c9801a'];
-/* the ground breaks open in branching cracks that glow gold and fade */
-function goldCracks(x,y,s,ms=1900){s=Math.min(1.3,s*.86);const L=[],n=calm||LITE?6:9;for(let i=0;i<n;i++){const a=i/n*6.283+R(-.25,.25),l=R(58,104)*s,to=(q,b,d)=>({x:q.x+Math.cos(b)*d,y:q.y+Math.sin(b)*d*.5}),P=jag({x,y},to({x,y},a,l),.17);L.push({P,w:2.7,d:0});
-    for(let j=calm||LITE?1:3;j--;){const q=R(.3,.8),v=P[q*(P.length-1)|0];L.push({P:jag(v,to(v,a+R(.4,.95)*(j%2?1:-1),l*R(.22,.45)),.2),w:1.5,d:q})}}
-  add({n:14,max:ms/1000,draw(k,g){const t=k*ms/1000,f=k<.4?1:1-(k-.4)/.6,heat=Math.max(0,1-k*.9);g.lineCap=g.lineJoin='round';for(const pass of[0,1,2]){g.globalCompositeOperation=pass?'lighter':'source-over';for(const q of L){const go=calm?1:Math.min(1,(t-q.d*.11)/.13);if(go<=0)continue;const m=Math.max(2,Math.ceil(q.P.length*go));g.beginPath();g.moveTo(q.P[0].x,q.P[0].y);for(let i=1;i<m;i++)g.lineTo(q.P[i].x,q.P[i].y);
-      g.globalAlpha=f*[.7,.3*heat,1][pass];g.strokeStyle=['#2a1604',GOLD[2],heat>.55?GOLD[0]:GOLD[1]][pass];g.lineWidth=q.w*s*[2.1,4.6,.85][pass];g.stroke()}}}})}
 /* light that breaks loose and rises */
 function lightMotes(p,s,n=26){n=amount(n*s);const L=[],gl=glowSprite(GOLD[2]);for(let i=0;i<n;i++)L.push({x:p.x+R(-1,1)*(p.w||100)*.6,y:p.y+R(-.1,.55)*(p.h||120),vy:R(-150,-46),h:R(0,6.28),d:R(0,.35),l:R(.6,1.2),s:R(2.2,4.6)});
   add({n:n/2,max:1.55,draw(k,g,dt){const t=k*1.55;g.globalCompositeOperation='lighter';for(const q of L){const u=(t-q.d)/q.l;if(u<0||u>=1)continue;q.y+=q.vy*dt;q.x+=Math.sin(t*4+q.h)*16*dt;const z=q.s*(1-u*.5);g.globalAlpha=(u<.15?u/.15:1-u)*(.75+.25*Math.sin(t*11+q.h));g.drawImage(gl,q.x-z*3,q.y-z*3,z*6,z*6);g.fillStyle='#fffdf0';g.beginPath();g.moveTo(q.x,q.y-z*1.7);g.lineTo(q.x+z*.45,q.y);g.lineTo(q.x,q.y+z*1.7);g.lineTo(q.x-z*.45,q.y);g.fill()}}})}
 /* a wave that runs over the ground, seen from the side */
 function groundWave(x,y,r,c,ms=430){add({n:1,max:ms/1000,draw(k,g){const u=1-(1-k)**2.4;g.translate(x,y);g.scale(1,.42);g.globalCompositeOperation='lighter';for(const[m,w,a]of[[1,9,.9],[.82,20,.28]]){g.globalAlpha=(1-k)*a;g.strokeStyle=m===1?'#fff3c8':c;g.lineWidth=w*(1-k)+1;g.beginPath();g.arc(0,0,r*u*m,0,7);g.stroke()}}})}
-function holyHit(p,pw=1){const s=sizeOf(p,pw),h=p.h||120,y=p.y+h*.4;goldCracks(p.x,y,s);flash(p.x,p.y+h*.15,GOLD[2],120*s,340);groundWave(p.x,y,125*s,GOLD[2]);lightMotes(p,s);if(calm)return;
+function holyHit(p,pw=1){const s=sizeOf(p,pw),h=p.h||120,y=p.y+h*.4;crackCard(p,'holy',pw);flash(p.x,p.y+h*.15,GOLD[2],120*s,340);groundWave(p.x,y,125*s,GOLD[2]);lightMotes(p,s);if(calm)return;
   core(p.x,p.y+h*.12,25*s,GOLD[2],290,8);needles(p.x,p.y+h*.1,12*pw,GOLD[1],s);const D=[];for(let i=amount(9*pw);i--;){const d=i%2?1:-1;D.push({x:p.x+d*R(4,30)*s,y:y+R(-6,8),vx:d*R(90,260)*s,vy:R(-50,-6),s:R(34,60)*s,gr:1,up:30,life:R(.5,.95),a:.34})}puffs(D,['#e9d9b4','#a8977c'],{dark:1,drag:3})}
 /* a pillar of light from the sky; resolves when it reaches the ground */
 async function pillar(p,pw=1){const s=sizeOf(p,pw),y=p.y+(p.h||120)*.4;beamTo({x:p.x,y:-24,w:p.w},{x:p.x,y,w:p.w},'holy',calm?500:330,pw*.95);runeCircle(p.x,y,58*s,GOLD[2],620,.4);await sleep(110)}
