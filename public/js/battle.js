@@ -22,7 +22,7 @@ async function battleEnd(won,title){hint('');if(!won){$('#battle').classList.add
   await scene(`<div class="won"><div class="face"><i style="${pic(art,1)}"></i><i class="grey" style="${pic(art,1)}"></i><canvas></canvas><b style="background-image:url(art/tok-foe.webp)"></b></div><div class="ribbon"><h2>Victory</h2><span>${duel?safe(f.n):f.n} is beaten</span></div></div>`,1500)}
 /* cracks run over the portrait while its colour goes */
 function breakFace(p){const w=p.offsetWidth,h=p.offsetHeight,c=p.querySelector('canvas'),z=Math.min(2,devicePixelRatio||1),g=c.getContext('2d');c.width=w*z;c.height=h*z;g.scale(z,z);p.classList.add('broken');sfx.crack();sfx.heavy();shake(9);
-  const L=crackTree({x:w*.52,y:h*.42,r:R(0,1)},7,h*.66,null,1.15),W=w/42,t0=performance.now(),draw=()=>{if(!c.isConnected)return;const go=calm?1:Math.min(1,(performance.now()-t0)/260);g.clearRect(0,0,w,h);g.save();g.translate(1,1.4);g.globalAlpha=.5;drawCracks(g,L,go,W*1.5,'#d8c8b0');g.restore();drawCracks(g,L,go,W*1.7,'#120b09');if(go<1)requestAnimationFrame(draw)};draw();const m=mid(p);burst(m.x,m.y,'stone',22,1.1);burst(m.x,m.y,'dust',12)}
+  const L=crackTree({x:w*.52,y:h*.42,r:R(0,1)},6,h*.6,null,1.15),W=w/88,t0=performance.now(),draw=()=>{if(!c.isConnected)return;const go=calm?1:Math.min(1,(performance.now()-t0)/260);g.clearRect(0,0,w,h);g.save();g.translate(1,1.4);g.globalAlpha=.5;drawCracks(g,L,go,W*1.5,'#d8c8b0');g.restore();drawCracks(g,L,go,W*1.7,'#120b09');if(go<1)requestAnimationFrame(draw)};draw();const m=mid(p);burst(m.x,m.y,'stone',22,1.1);burst(m.x,m.y,'dust',12)}
 const endLook=()=>{$('#battle').classList.remove('lost');$('#ban').innerHTML=''};
 hook('battle',endLook);hook('screen',id=>{if(id!=='battle')endLook()});
 
@@ -57,16 +57,16 @@ $('#stage').insertAdjacentHTML('afterend','<div id="log" role="log" aria-label="
 $('#mid').insertAdjacentHTML('afterbegin','<i id="knob"></i>');
 const KIND={attack:'sword',spell:'spell',play:'hand',power:'star',effect:'rage',phase:'hell',fuse:'fuse'};
 const faceOf=(s,id)=>id||(s?foeArt(foeInfo()):HERO[G.p[0].hero].art);
-const called=(s,id)=>id?(s?'the enemy ':'your ')+C[id].n:s?(duel?safe(foeInfo().n):foeInfo().n):'you';
-/* one sentence or a few: who did what, and what became of it */
-function told(q){const A=upper(called(q.s,q.id)),me=q.id?A:q.s?called(1):'You',H=[...q.hits.values()],T=[];
-  if(q.kind==='attack'){const h=q.hits.get(q.t);T.push(h?.ward?`${A} attacked ${called(h.s,h.id)}, but the Ward held.`:h?`${A} hit ${called(h.s,h.id)} for ${h.n||0}.`:`${A} attacked.`)}
-  else if(q.kind==='spell')T.push(`${q.s?called(1):'You'} cast ${C[q.id].n}.`);else if(q.kind==='play')T.push(`${q.s?called(1):'You'} called ${C[q.id].n}.`);else if(q.kind==='power')T.push(`${me} used ${q.p}.`);else if(q.kind==='fuse')T.push(`${q.s?called(1):'You'} fused two cards into ${C[q.id].n}${q.r>1?' '+'★'.repeat(q.r):''}.`);else if(q.kind==='phase')T.push(`${me}: “${q.p}”`);else T.push(`${A} did what its card says.`);
-  const R=H.filter(h=>!(q.kind==='attack'&&h===q.hits.get(q.t))),list=(L,f)=>L.map(f).join(', ').replace(/, ([^,]*)$/,' and $1'),nm=h=>called(h.s,h.id);
-  const hurt=R.filter(h=>h.n>0);if(hurt.length)T.push(hurt.length>3?`${hurt.length} targets took damage.`:upper(list(hurt,h=>`${nm(h)} took ${h.n}`))+'.');
-  const how=(k,one,many)=>{const L=R.filter(h=>h.how===k&&!h.dead);if(L.length)T.push(upper(L.length>3?`${L.length} creatures`:list(L,nm))+` ${L.length>1?many:one}.`)};
-  how('freeze','is frozen','are frozen');how('heal','was healed','were healed');how('bounce','went back to the hand','went back to the hand');how('charm','changed sides','changed sides');how('buff','grew stronger','grew stronger');how('ward','gained Ward','gained Ward');how('stone','turned to stone','turned to stone');
-  const D=H.filter(h=>h.dead);if(q.kind==='attack'&&q.back)T.push(`${A} took ${q.back} back.`);if(D.length)T.push(upper(D.length>3?`${D.length} creatures`:list(D,nm))+' died.');if(q.died)T.push(`${A} ${D.length?'died too':'died'}.`);
+const called=(s,id)=>id?(s?'the enemy ':'your ')+C[id].n.replace(/^The /,''):s?(duel?safe(foeInfo().n):foeInfo().n):'you';
+/* a few short sentences: who did what, and what became of it */
+function told(q){const A=upper(called(q.s,q.id)),me=q.id?A:q.s?called(1):'You',mine=q.s?called(1):'You',m=q.kind==='attack'&&q.hits.get(q.t),R=[...q.hits.values()].filter(h=>h!==m),T=[],nm=h=>called(h.s,h.id);
+  const list=(L,many)=>upper(L.length>3?`${L.length} ${many}`:L.map(nm).join(', ').replace(/, ([^,]*)$/,' and $1'));
+  if(m)T.push(m.ward&&!m.n?`${A} attacked ${nm(m)}, but the Ward held.`:`${A} hit ${nm(m)} for ${m.n||0}${m.dead?' and killed it':''}.`);
+  else T.push({attack:`${A} attacked.`,spell:`${mine} cast ${q.id&&C[q.id].n}.`,play:`${mine} called ${q.id&&C[q.id].n}.`,power:`${me} used ${q.p}.`,fuse:`${mine} fused two cards into ${q.id&&C[q.id].n}.`,phase:`${me}: “${q.p}”`,effect:`${A} did what the card says.`}[q.kind]);
+  const hurt=R.filter(h=>h.n>0),fell=hurt.length===1&&hurt[0].dead?hurt[0]:null;
+  if(hurt.length)T.push(hurt.length<4?upper(hurt.map(h=>`${nm(h)} took ${h.n}`).join(', ').replace(/, ([^,]*)$/,' and $1'))+(fell?' and died.':'.'):`${hurt.length} targets took damage.`);
+  for(const[k,one,many]of[['freeze','is frozen','are frozen'],['heal','was healed','were healed'],['bounce','went back to the hand'],['charm','changed sides'],['buff','grew stronger'],['ward','gained Ward'],['stone','turned to stone']]){const L=R.filter(h=>h.how===k&&!h.dead&&!(k==='heal'&&h.n));if(L.length)T.push(`${list(L,'creatures')} ${L.length>1&&many||one}.`)}
+  const D=R.filter(h=>h.dead&&h!==fell);if(q.back)T.push(`It took ${q.back} back${q.died?' and died':''}.`);else if(q.died)T.push('It died.');if(D.length)T.push(`${list(D,'creatures')} died.`);
   return T.join(' ')}
 const medal=q=>{const H=[...q.hits.values()].filter(h=>!(h.s===q.s&&h.id===q.id&&q.kind!=='attack')),h=q.hits.get(q.t)||H.find(h=>h.dead)||H[0],n=H.length;
   return`<i class="who${q.s}${q.died?' dead':''}" style="${pic(faceOf(q.s,q.id),1)}"></i><u>${IC[KIND[q.kind]]}</u>${h?`<i class="at who${h.s}${h.dead?' dead':''}" style="${pic(faceOf(h.s,h.id),1)}"></i>${n>1?`<b>×${n}</b>`:h.n?`<b>-${h.n}</b>`:''}`:''}`};
@@ -90,7 +90,7 @@ tapFX('die',D=>{for(const d of D){if(cur&&d.x.u===cur.u){cur.died=1;continue}hit
 hook('battle',()=>{LOG.length=0;cur=null;popped=0;$('#log').innerHTML='';pop()});
 /* the entry in full: the card and what it did */
 let popped=0;
-function pop(no){const p=$('#lpop'),q=no&&LOG.find(x=>x.no===no),b=q&&$(`#log [data-no="${no}"]`);if(!b){popped=0;p.classList.remove('on');return}popped=no;p.innerHTML=(q.id?cardHTML(q.id):'')+`<div class="plate">${told(q)}</div>`;p.classList.add('on');const r=b.getBoundingClientRect(),h=p.offsetHeight;p.style.left=r.left+92+'px';p.style.top=Math.max(8,Math.min(innerHeight-h-8,r.top+r.height/2-h/2))+'px'}
+function pop(no){const p=$('#lpop'),q=no&&LOG.find(x=>x.no===no),b=q&&$(`#log [data-no="${no}"]`);if(!b){popped=0;p.classList.remove('on');return}popped=no;p.innerHTML=(q.id?cardHTML(q.id):'')+`<div class="plate">${told(q)}</div>`;p.classList.add('on');const r=b.getBoundingClientRect(),h=p.offsetHeight;p.style.left=r.right+10+'px';p.style.top=Math.max(8,Math.min(innerHeight-h-8,r.top+r.height/2-h/2))+'px'}
 {const L=$('#log'),no=e=>+e.target.closest('.lm')?.dataset.no||0;L.addEventListener('pointerover',e=>{if(e.pointerType==='mouse')pop(no(e))});L.addEventListener('pointerleave',e=>{if(e.pointerType==='mouse')pop()});L.addEventListener('focusin',e=>{if(e.target.matches(':focus-visible'))pop(no(e))});L.addEventListener('focusout',()=>pop());
 L.addEventListener('click',e=>{const n=no(e);if(n&&n!==popped)pop(n)});addEventListener('pointerdown',e=>{if(popped&&!e.target.closest?.('#log'))pop()},true)}
 const logList=()=>slimLog()&&LOG.length?`<div class="loglist">${LOG.slice(-6).reverse().map(q=>`<div><span class="lm">${medal(q)}</span><p>${told(q)}</p></div>`).join('')}</div>`:'';

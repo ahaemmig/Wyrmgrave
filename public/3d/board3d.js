@@ -94,7 +94,7 @@ function spot(x,y,h,out=V()){tmp.set(x/W*2-1,1-y/H*2,.5).unproject(rest);ray.ori
 /* and back */
 const px=(x,y,z)=>{tmp2.set(x,y,z).project(rest);return{x:(tmp2.x+1)/2*W,y:(1-tmp2.y)/2*H}};
 /* the camera stands so that the enemy hero is at the top and your hero just above the hand */
-function frameCamera(){const s=Math.sin(PITCH),c=Math.cos(PITCH),t=Math.tan(FOV*Math.PI/360),top=.935,bottom=1-2*(1-(LAY.hh+4)/H),z0=ZH[1]-.72,z1=ZH[0]+.5,a=n=>n*t/(n*t*c-s);
+function frameCamera(){const s=Math.sin(PITCH),c=Math.cos(PITCH),t=Math.tan(FOV*Math.PI/360),top=.925,bottom=1-2*(1-(LAY.hh+4)/H),z0=ZH[1]-.72,z1=ZH[0]+.5,a=n=>n*t/(n*t*c-s);
   let d=(z1-z0)/(a(bottom)-a(top)),tz=z1-a(bottom)*d;const need=(W/H>1.7?6.4:SIDE+.2)/(t*W/H);if(d<need){d=need;tz=z1-a(bottom)*d}
   b.target=V(0,0,tz);b.dist=d;b.base=V(0,s*d,tz+c*d);for(const q of[cam,rest]){q.aspect=W/H;q.fov=FOV;q.position.copy(b.base);q.lookAt(b.target);q.updateProjectionMatrix();q.updateMatrixWorld()}}
 /* puts the unseen elements where the 3D things appear */
@@ -247,7 +247,7 @@ function drop(o){o.mo.disconnect();root.remove(o.g);for(const m of o.mats)m.disp
 function sync(){const live=new Set(toks.values());for(const s of[0,1]){const h=heroEl(s);if(h)live.add(h)}for(const[e,o]of objs)if(!live.has(e)){drop(o);objs.delete(e)}for(const e of live)if(!objs.has(e))objs.set(e,card(e,e.classList.contains('hero')))}
 function table(dt){for(const s of[0,1]){const n=clamp(G.p[s].deck.length,0,40);b.decks[s].count=n;b.decks[s].visible=n>0}
   const n=$('#fan')?.childElementCount||0;b.fan.forEach((m,i)=>{const on=i<n,u=m.userData;u.k=mix(u.k,on?1:0,1-Math.exp(-dt*9));m.visible=u.k>.03;const c=i-(n-1)/2,w=Math.min(.34,1.9/Math.max(1,n));u.x=mix(u.x??c*w,c*w,1-Math.exp(-dt*9));m.position.set(-2.55+u.x,.42+i*.004-u.x*u.x*.05+(1-u.k)*1.6,ZH[1]-.06+i*.012);m.rotation.set(-.88,0,-u.x*.16);m.scale.setScalar(.6+.4*u.k)});
-  {const mine=G.act===0,u=1-Math.exp(-dt*7);b.knobC.lerp(C3(G.over?'#000':mine?'#ffb02e':'#d01c10'),u);b.knobI=mix(b.knobI,G.over?0:mine?.42:.5,u);b.turnM.emissive.copy(b.knobC);b.turnM.emissiveIntensity=b.knobI;b.knobG.material.color.copy(b.knobC);b.knobG.material.opacity=b.knobI*1.5}
+  {const mine=G.act===0,u=1-Math.exp(-dt*7);b.knobC.lerp(C3(G.over?'#000':mine?'#ffb02e':'#d01c10'),u);b.knobI=mix(b.knobI,G.over?0:mine?.13:.34,u);b.turnM.emissive.copy(b.knobC);b.turnM.emissiveIntensity=b.knobI;b.knobG.material.color.copy(b.knobC);b.knobG.material.opacity=(mine?4.6:1.9)*b.knobI}
   if(b.lastTint!==$('#battle').style.getPropertyValue('--tint')){b.lastTint=$('#battle').style.getPropertyValue('--tint');hemi.color.set(b.sky).lerp(C3(b.lastTint||'#888'),.3)}
   for(const f of fires){if(f.isLight)f.intensity=f.userData.i*(.86+.1*Math.sin(time*9+f.userData.s)+.09*Math.sin(time*17.3+f.userData.s*2)+.05*Math.sin(time*31));else f.material.uniforms.t.value=time}
   for(const l of pool){const u=l.userData;if(l.intensity>0){u.k+=dt*1000/u.ms;l.intensity=u.k>=1?0:u.pk*(1-u.k)**1.6}}
