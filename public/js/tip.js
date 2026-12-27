@@ -3,7 +3,7 @@
    The mouse waits 350 ms, the keyboard too, a finger has to rest on it. data-notip on an element keeps its cards silent. */
 const Tip=(()=>{
   const box=document.createElement('div');box.id='tip';box.setAttribute('role','tooltip');document.body.append(box);
-  let el=null,by='',key='',wait=0,warm=0,skip='',down=false,held=false,shut=0,x0=0,y0=0,mx=-1,my=-1,raf=0;
+  let el=null,by='',key='',wait=0,warm=0,skip='',pressed=null,down=false,held=false,shut=0,x0=0,y0=0,mx=-1,my=-1,raf=0;
   /* what under this spot has something to say: the nearest data-tip or, outside hand and peek, a card */
   const cardAt=t=>{const c=t.closest('.card[data-card]');return c&&Object.hasOwn(C,c.dataset.card)&&!c.closest('.hcard,#peek,#reveal,#ban,#forge,[data-notip]')?c:null};
   const find=t=>{if(!t?.closest)return null;const a=t.closest('[data-tip]'),c=cardAt(t);return c&&(!a||a.contains(c))?c:a};
@@ -29,10 +29,10 @@ const Tip=(()=>{
     look();if(el)box.classList.add('on')}
   const later=(e,how,ms)=>{clearTimeout(wait);wait=setTimeout(()=>{wait=0;if(how==='touch'){held=true;/* the battle must not play what was only asked about */if(document.querySelector('#battle.on'))inp.held=1}show(e,how)},ms)};
 
-  document.addEventListener('pointerover',e=>{if(e.pointerType==='touch')return;mx=e.clientX;my=e.clientY;const t=find(e.target);if(t===el&&el)return;if(el&&by!=='touch')hide();clearTimeout(wait);if(!t){skip='';return}if(down||keyOf(t)===skip)return;skip='';later(t,'mouse',performance.now()-warm<250?60:350)},true);
+  document.addEventListener('pointerover',e=>{if(e.pointerType==='touch')return;mx=e.clientX;my=e.clientY;const t=find(e.target);if(t===el&&el)return;if(el&&by!=='touch')hide();clearTimeout(wait);/* what was just pressed stays quiet until the mouse has left it, even when its words change */if(!t){skip='';pressed=null;return}if(down||t===pressed||keyOf(t)===skip)return;skip='';pressed=null;later(t,'mouse',performance.now()-warm<250?60:350)},true);
   document.addEventListener('pointermove',e=>{mx=e.clientX;my=e.clientY;if(wait&&down&&Math.hypot(mx-x0,my-y0)>10){clearTimeout(wait);wait=0}},true);
   document.documentElement.addEventListener('pointerleave',()=>by==='mouse'&&hide());
-  document.addEventListener('pointerdown',e=>{const t=find(e.target);hide();held=false;down=true;x0=mx=e.clientX;y0=my=e.clientY;if(e.pointerType==='touch'){if(t)later(t,'touch',420)}else skip=keyOf(t)},true);
+  document.addEventListener('pointerdown',e=>{const t=find(e.target);hide();held=false;down=true;x0=mx=e.clientX;y0=my=e.clientY;if(e.pointerType==='touch'){if(t)later(t,'touch',420)}else{skip=keyOf(t);pressed=t}},true);
   addEventListener('pointerup',()=>{down=false;if(!held){if(!el){clearTimeout(wait);wait=0}return}/* read it in peace after lifting the finger */shut=setTimeout(hide,3200);setTimeout(()=>held=false,350)},true);
   addEventListener('pointercancel',()=>{down=held=false;hide()},true);
   addEventListener('click',e=>{if(held){held=false;e.preventDefault();e.stopPropagation()}},true);

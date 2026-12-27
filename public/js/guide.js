@@ -45,13 +45,13 @@ const Guide=(()=>{
     if(HINT[cur].note&&performance.now()-since>T0()&&!box.contains(document.activeElement)&&!box.matches(':hover')&&Object.keys(HINT).some(k=>k!==cur&&!seen.has(k)&&HINT[k].on()))return done(cur);
     const r=el.getBoundingClientRect();if(!r.width)return;settle(r);draw(r)}
   /* ---- where the plate goes: close to its thing, but on nothing that can be played, hit or read ---- */
-  const KEEP=[['.tok,.hero,#pow,#end,#battle .corner>*,#hint:not(:empty)',9000],['.hcard',5000],['.say',6000],['.mana,.cnt,.hn,#battle .plate:not(#gh):not(#hint)',2500]];
+  const KEEP=[['.tok,.hero,#pow,#end,#battle .corner>*,#hint:not(:empty)',9000],['.hcard',5000],['.say',6000],['.mana,.cnt,#log .lm,.hn,#battle .plate:not(#gh):not(#hint)',2500]];
   function settle(r){/* a card under the mouse is large and lies on top; the plate does not dodge it */if(pos&&document.querySelector('.hcard.big'))return;
     const w=box.offsetWidth,h=box.offsetHeight,W=innerWidth,H=innerHeight,O=[];for(const[q,c]of KEEP)for(const e of document.querySelectorAll(q)){const b=e.getBoundingClientRect();if(b.width&&!(el!==e&&el.contains(e))&&(e.id!=='hint'||getComputedStyle(e).opacity>.05))O.push([b.left-6,b.top-6,b.right+6,b.bottom+6,c,e===el||e.contains(el)])}
     const s=O.map(o=>o.slice(0,4).map(v=>Math.round(v/6)).join()).join('|')+w+h+W+H+Math.round(r.left/6)+','+Math.round(r.top/6);if(s===sig)return;const now=performance.now();if(pos&&now-placed<180)return;sig=s;placed=now;
     const cx=r.left+r.width/2,cy=r.top+r.height/2,cost=(x,y)=>{let v=0;for(const o of O){const a=Math.min(x+w,o[2])-Math.max(x,o[0]),b=Math.min(y+h,o[3])-Math.max(y,o[1]);if(a>0&&b>0)v+=o[4]+a*b*.4}
         const gx=Math.max(x-r.right,r.left-x-w,0),gy=Math.max(y-r.bottom,r.top-y-h,0),g=Math.hypot(gx,gy);if(g<30)v+=(30-g)*60;v+=g*3+Math.abs(x+w/2-cx)*.6+Math.abs(y+h/2-cy)*.3;return v},
-      cross=(x,y)=>{let n=0;const px=Math.max(x,Math.min(x+w,cx)),py=Math.max(y,Math.min(y+h,cy));for(let i=1;i<8;i++){const a=px+(cx-px)*i/8,b=py+(cy-py)*i/8;if(O.some(o=>!o[5]&&a>o[0]&&a<o[2]&&b>o[1]&&b<o[3]))n++}return n*220};
+      cross=(x,y)=>{let n=0;const px=Math.max(x,Math.min(x+w,cx)),py=Math.max(y,Math.min(y+h,cy));for(let i=1;i<8;i++){const a=px+(cx-px)*i/8,b=py+(cy-py)*i/8;if(O.some(o=>!o[5]&&a>o[0]&&a<o[2]&&b>o[1]&&b<o[3]))n++}return n*480};
     let best=null;for(let y=8;y<=H-h-8;y+=10)for(let x=8;x<=W-w-8;x+=12){let v=cost(x,y);if(best&&v>=best.v)continue;v+=cross(x,y);if(!best||v<best.v)best={x,y,v}}
     if(!best)best={x:8,y:8,v:0};if(pos&&cost(pos.x,pos.y)+cross(pos.x,pos.y)<best.v+260)return;pos=best;box.style.translate=`${pos.x}px ${pos.y}px`}
   /* the arrow from the plate to its thing, drawn anew in every frame because the thing may move */
