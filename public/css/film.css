@@ -8,7 +8,7 @@
 #film .lines span{display:inline-block;will-change:transform,opacity}
 #film .names b{position:absolute;font:600 clamp(20px,1.5vw + 8px,38px)/1 var(--disp);color:#fbecc9;white-space:nowrap;text-shadow:0 2px 3px #000,0 0 14px #000,0 0 26px #000}
 #film .ttl{position:absolute;inset:0}#film .shade{position:absolute;inset:0}
-#film h1{position:absolute;margin:0;white-space:nowrap;transform-origin:50% 60%}
+#film h1{position:absolute;margin:0;white-space:nowrap;transform-origin:12% 60%}
 #film .card0{position:absolute;inset:0;display:grid;place-items:center;opacity:0;transition:opacity var(--slow)}
 #film.ready .card0{opacity:1}#film .card0.off{opacity:0;pointer-events:none}
 #film .card0 .btn{font-size:22px;padding:12px 34px 13px}
