@@ -61,6 +61,8 @@ const Guide=(()=>{
     const m=`M${ax} ${ay}Q${(ax+tx)/2-uy*bend} ${(ay+ty)/2+ux*bend} ${tx-ux*9} ${ty-uy*9}`;P[0].setAttribute('d',m);P[1].setAttribute('d',m);P[2].setAttribute('d',`M${tx} ${ty}L${tx-ux*17-uy*9} ${ty-uy*17+ux*9}L${tx-ux*12} ${ty-uy*12}L${tx-ux*17+uy*9} ${ty-uy*17-ux*9}Z`);
     line.style.setProperty('--ux',-ux*5+'px');line.style.setProperty('--uy',-uy*5+'px')}
   hook('render',step);hook('screen',()=>{cur='';hand=null;shut()});hook('battle',()=>{cur='';hand=null;told={};shut();step()});
+  /* switched on again in the settings: all of them once more */
+  hook('setting',(k,v)=>{if(k!=='hints')return;if(v){seen.clear();told={};keep()}step()});
   hook('turn',s=>{if(s===1&&first()){if(cur&&cur!=='end')past(cur);learn('end');cur='';shut()}});
 
   /* ---------- a word after a defeat: what really happened in this battle ---------- */
