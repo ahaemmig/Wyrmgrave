@@ -5,13 +5,15 @@
    Phones and computers without WebGL keep the 2D board. */
 const B3=(()=>{
 const T=THREE,V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z),clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),mix=(a,b,k)=>a+(b-a)*k,ease=k=>1-(1-k)**3;
-const PITCH=56*Math.PI/180,FOV=30,TILT=.17,REST=.115,HERO=.88,HH=1.2;
-/* z of both rows and both heroes on the table */
-const ZR=[1.24,-1.2],ZH=[2.52,-2.58],SIDE=4.75,FAR=-3.42,NEAR=4.6;
+const PITCH=56*Math.PI/180,FOV=30,TILT=.17,REST=.115,HERO=[.9,1.17],HH=1.2;
+/* z of both rows and both heroes on the table. The enemy hero is larger, he is far away and the one to beat */
+const ZR=[1.24,-1.12],ZH=[2.55,-2.62],SIDE=4.75,FAR=-3.42,NEAR=4.6;
 /* cards far from the camera stand up more, or they would look squashed; so they also lie higher */
 const tiltAt=z=>clamp(TILT+(.4-z)*.119,TILT,.42),restAt=z=>REST+(Math.sin(tiltAt(z))-Math.sin(TILT))*.58;
 const b={on:false,ready:false,want:true,ms:16,quality:2};
-b.set=v=>{b.want=!!v;if(b.btn)b.btn.textContent=b.want?'2D':'3D';layout()};
+/* 3D or 2D board, from the settings */
+b.set=v=>{b.want=!!v;layout()};
+b.punch=k=>{if(!calm)view.punch=Math.max(view.punch,k)};
 let gl,scene,cam,rest,root,W=1,H=1,time=0,last=0,raf=0,wood,backT,glowT,hemi,key;
 const objs=new Map(),fires=[],pool=[],shards=[],ground=new Map(),flyers=[];
 const C3=c=>new T.Color(c);
@@ -53,7 +55,7 @@ const flat=(m,o={})=>new T.MeshBasicMaterial({map:m,transparent:true,depthWrite:
 const add3=(p,g,m,x=0,y=0,z=0)=>{const q=new T.Mesh(g,m);q.position.set(x,y,z);p.add(q);return q};
 
 /* ---------- one card on the table ---------- */
-function card(e,hero){const h=hero?HH:1.22,o={e,hero,h,w:hero?HERO:1,dirty:true,hop:0,vh:0,rx:0,rz:0,wx:0,wz:0,lift:0,born:time,p:V(),pp:null,g:new T.Group(),c:new T.Group(),mats:[],kids:{}};
+function card(e,hero){const h=hero?HH:1.22,o={e,hero,h,w:hero?HERO[+e.id.slice(-1)]:1,dirty:true,hop:0,vh:0,rx:0,rz:0,wx:0,wz:0,lift:0,born:time,p:V(),pp:null,g:new T.Group(),c:new T.Group(),mats:[],kids:{}};
   o.g.add(o.c);o.c.scale.setScalar(o.w);
   const std=(p)=>{const m=new T.MeshStandardMaterial(p);o.mats.push(m);return m};
   o.side=add3(o.c,geo('side'+h,()=>stack(1,h,0,.09,9,.35)),std({alphaTest:.5,vertexColors:true,roughness:.85,metalness:.15}));o.side.castShadow=o.side.receiveShadow=true;
@@ -92,16 +94,16 @@ function spot(x,y,h,out=V()){tmp.set(x/W*2-1,1-y/H*2,.5).unproject(rest);ray.ori
 /* and back */
 const px=(x,y,z)=>{tmp2.set(x,y,z).project(rest);return{x:(tmp2.x+1)/2*W,y:(1-tmp2.y)/2*H}};
 /* the camera stands so that the enemy hero is at the top and your hero just above the hand */
-function frameCamera(){const s=Math.sin(PITCH),c=Math.cos(PITCH),t=Math.tan(FOV*Math.PI/360),top=.9,bottom=1-2*(1-(LAY.cw*1.37+4)/H),z0=ZH[1]-.52,z1=ZH[0]+.5,a=n=>n*t/(n*t*c-s);
+function frameCamera(){const s=Math.sin(PITCH),c=Math.cos(PITCH),t=Math.tan(FOV*Math.PI/360),top=.935,bottom=1-2*(1-(LAY.hh+4)/H),z0=ZH[1]-.72,z1=ZH[0]+.5,a=n=>n*t/(n*t*c-s);
   let d=(z1-z0)/(a(bottom)-a(top)),tz=z1-a(bottom)*d;const need=(W/H>1.7?6.4:SIDE+.2)/(t*W/H);if(d<need){d=need;tz=z1-a(bottom)*d}
   b.target=V(0,0,tz);b.dist=d;b.base=V(0,s*d,tz+c*d);for(const q of[cam,rest]){q.aspect=W/H;q.fov=FOV;q.position.copy(b.base);q.lookAt(b.target);q.updateProjectionMatrix();q.updateMatrixWorld()}}
 /* puts the unseen elements where the 3D things appear */
 function place(){W=innerWidth;H=innerHeight;gl.setPixelRatio(Math.min(devicePixelRatio||1,[.8,1,1.5][b.quality]));gl.setSize(W,H,false);frameCamera();
   const size=(z,w,h)=>{const ry=tiltAt(z),y=restAt(z),dy=Math.sin(ry)*h/2,dz=Math.cos(ry)*h/2,l=px(-w/2,y,z),r=px(w/2,y,z),u=px(0,y+dy,z-dz),o=px(0,y-dy,z+dz);return{w:r.x-l.x,h:o.y-u.y,y:l.y}};
   b.tw=[];for(const s of[0,1]){const q=size(ZR[s],1,1.22),e=$('#row'+s),x=px(-SIDE+.3,REST,ZR[s]).x;e.style.cssText=`left:${x}px;width:${W-2*x}px;top:${q.y-q.h/2}px;height:${q.h}px;--tw:${q.w}px;--hr:${q.h/q.w}`;b.tw[s]=q.w;
-    const h=size(ZH[s],HERO,HERO*HH),B=$('#bar'+s);B.style.cssText=`top:${h.y-h.h/2}px;height:${h.h}px;--hw:${h.w}px;--hr:${h.h/h.w};--fan:${px(-3.1,.5,ZH[1]).x}px`}
+    const h=size(ZH[s],HERO[s],HERO[s]*HH),B=$('#bar'+s);B.style.cssText=`top:${h.y-h.h/2}px;height:${h.h}px;--hw:${h.w}px;--hr:${h.h/h.w};--fan:${px(-3.1,.5,ZH[1]).x}px;--far:${px(1,0,0).x-px(0,0,0).x}px`}
   LAY.tw=b.tw[0];const m=px(0,0,0);$('#mid').style.cssText=`top:${m.y-23}px;padding:0 ${Math.max(14,W-px(4.55,0,0).x)}px 0 ${px(-4.5,0,0).x}px`;
-  const D=px(4.12,.1,2.02);$('#stage').style.setProperty('--dx',D.x+'px');$('#stage').style.setProperty('--dy',D.y+'px')}
+  for(const[k,z]of[['',1.42],['1',-1.25]]){const D=px(4.12,.25,z),q=px(4.55,.1,z).x-px(3.7,.1,z).x,S=$('#stage').style;S.setProperty('--dx'+k,D.x+'px');S.setProperty('--dy'+k,D.y+'px');S.setProperty('--dw'+k,q+'px')}}
 function unplace(){for(const s of['#row0','#row1','#bar0','#bar1','#mid'])$(s).style.cssText=''}
 
 /* ---------- the scene ---------- */
@@ -127,7 +129,8 @@ async function build(){
   const beam=(w,d,x,z)=>{const g=new T.BoxGeometry(w,.4,d,1,1,1),u=g.attributes.uv,p=g.attributes.position,n=g.attributes.normal,long=w>d;for(let i=0;i<u.count;i++){const a=long?p.getX(i):p.getZ(i),c=Math.abs(n.getY(i))>.5?(long?p.getZ(i):p.getX(i)):p.getY(i);u.setXY(i,a*.32+x,c*1.7+z)}const m=add3(root,g,beamM,x,.2,z);m.castShadow=m.receiveShadow=true};
   const bx=SIDE+.275,fz=FAR-.275,nz=NEAR+.275;beam(.55,NEAR-FAR+1.1,-bx,(NEAR+FAR)/2);beam(.55,NEAR-FAR+1.1,bx,(NEAR+FAR)/2);beam(bx*2,.55,0,fz);beam(bx*2,.55,0,nz);
   const brass=new T.MeshStandardMaterial({color:0x96703a,roughness:.36,metalness:.9,envMapIntensity:1.3});const rail=add3(root,new T.CylinderGeometry(.09,.09,SIDE*2,14).rotateZ(Math.PI/2).scale(1,.75,1),brass,0,.015,0);rail.castShadow=rail.receiveShadow=true;
-  const knob=add3(root,new T.LatheGeometry([[0,.17],[.1,.163],[.19,.13],[.235,.075],[.25,.07],[.29,.075],[.32,.05],[.33,0]].reverse().map(p=>new T.Vector2(...p)),40),brass,0,0,0);knob.castShadow=true;knob.receiveShadow=true;
+  /* the knob in the middle shows whose turn it is */
+  const turnM=b.turnM=brass.clone();turnM.emissive=C3('#000');const knob=b.knob=add3(root,new T.LatheGeometry([[0,.17],[.1,.163],[.19,.13],[.235,.075],[.25,.07],[.29,.075],[.32,.05],[.33,0]].reverse().map(p=>new T.Vector2(...p)),40),turnM,0,0,0);knob.scale.setScalar(1.25);knob.castShadow=true;knob.receiveShadow=true;const kg=b.knobG=add3(root,new T.PlaneGeometry(2.7,2),flat(tex(glowSprite('#ffffff')),{blending:T.AdditiveBlending,opacity:0}),0,.03,0);kg.rotation.x=-Math.PI/2;kg.renderOrder=1;b.knobC=C3('#000');b.knobI=0;
   /* the hall around it */
   const ft=TX('3d/table.webp',{wrapS:T.RepeatWrapping,wrapT:T.RepeatWrapping});ft.repeat.set(3,3);const floor=add3(root,new T.PlaneGeometry(46,34),b.floorM=new T.MeshStandardMaterial({map:ft,color:0x545456,roughness:.95}),0,-1.7,0);floor.rotation.x=-Math.PI/2;floor.receiveShadow=true;
   const part=b.part=(n,x,y,z,s=1,ry=0,mx=1,par=root,from=props)=>{const o=from.scene.getObjectByName(n).clone(true);o.position.set(x,y,z);o.scale.set(s*mx,s,s);o.rotation.y=ry;o.traverse(m=>{if(m.isMesh){m.castShadow=m.receiveShadow=true}});par.add(o);return o};
@@ -244,20 +247,17 @@ function drop(o){o.mo.disconnect();root.remove(o.g);for(const m of o.mats)m.disp
 function sync(){const live=new Set(toks.values());for(const s of[0,1]){const h=heroEl(s);if(h)live.add(h)}for(const[e,o]of objs)if(!live.has(e)){drop(o);objs.delete(e)}for(const e of live)if(!objs.has(e))objs.set(e,card(e,e.classList.contains('hero')))}
 function table(dt){for(const s of[0,1]){const n=clamp(G.p[s].deck.length,0,40);b.decks[s].count=n;b.decks[s].visible=n>0}
   const n=$('#fan')?.childElementCount||0;b.fan.forEach((m,i)=>{const on=i<n,u=m.userData;u.k=mix(u.k,on?1:0,1-Math.exp(-dt*9));m.visible=u.k>.03;const c=i-(n-1)/2,w=Math.min(.34,1.9/Math.max(1,n));u.x=mix(u.x??c*w,c*w,1-Math.exp(-dt*9));m.position.set(-2.55+u.x,.42+i*.004-u.x*u.x*.05+(1-u.k)*1.6,ZH[1]-.06+i*.012);m.rotation.set(-.88,0,-u.x*.16);m.scale.setScalar(.6+.4*u.k)});
+  {const mine=G.act===0,u=1-Math.exp(-dt*7);b.knobC.lerp(C3(G.over?'#000':mine?'#ffb02e':'#d01c10'),u);b.knobI=mix(b.knobI,G.over?0:mine?.42:.5,u);b.turnM.emissive.copy(b.knobC);b.turnM.emissiveIntensity=b.knobI;b.knobG.material.color.copy(b.knobC);b.knobG.material.opacity=b.knobI*1.5}
   if(b.lastTint!==$('#battle').style.getPropertyValue('--tint')){b.lastTint=$('#battle').style.getPropertyValue('--tint');hemi.color.set(b.sky).lerp(C3(b.lastTint||'#888'),.3)}
   for(const f of fires){if(f.isLight)f.intensity=f.userData.i*(.86+.1*Math.sin(time*9+f.userData.s)+.09*Math.sin(time*17.3+f.userData.s*2)+.05*Math.sin(time*31));else f.material.uniforms.t.value=time}
   for(const l of pool){const u=l.userData;if(l.intensity>0){u.k+=dt*1000/u.ms;l.intensity=u.k>=1?0:u.pk*(1-u.k)**1.6}}
   b.dust.material.uniforms.t.value=time;b.dust.material.uniforms.z.value=H/720*gl.getPixelRatio();if(domeM)domeM.uniforms.t.value=time;
   for(let i=shards.length;i--;){const s=shards[i];s.t+=dt;s.m.material.uniforms.t.value=s.t;s.m.material.uniforms.f.value=clamp((1.7-s.t)/.5,0,1);if(s.t>1.7){root.remove(s.m);s.m.geometry.dispose();s.m.material.uniforms.m.value.dispose();s.m.material.dispose();shards.splice(i,1)}}
   for(let i=flyers.length;i--;){const f=flyers[i];f.t+=dt/.26;const k=Math.min(1,f.t),u=k*k*(3-2*k),s=spot(mix(f.a.x,f.b.x,u),mix(f.a.y,f.b.y,u),.5+Math.sin(k*1.57)*3.4);f.m.position.copy(s);f.m.rotation.set(-1.57+u*(1.57-PITCH+.0),0,0);f.m.rotateY(u*1.45);f.m.rotateZ(-.3*u);if(k>=1){root.remove(f.m);flyers.splice(i,1)}}}
-/* a card you drag tilts against the way it is moved */
-let dvx=0,dvy=0,lx=0,ly=0,tilted=null;
-function dragTilt(dt){const el=inp.drag&&inp.free&&sel?.k==='card'?hc.get(sel.u)?.firstChild:null;if(tilted&&tilted!==el){tilted.style.transform='';tilted=null}const vx=(ptr.x-lx)/Math.max(dt,.004),vy=(ptr.y-ly)/Math.max(dt,.004);lx=ptr.x;ly=ptr.y;const k=1-Math.exp(-dt*11);dvx=mix(dvx,vx,k);dvy=mix(dvy,vy,k);if(el&&!calm){tilted=el;el.style.transform=`perspective(700px) rotateX(${clamp(-dvy*.03,-38,38)+14}deg) rotateY(${clamp(dvx*.03,-38,38)}deg) scale(1.06)`}}
-b.step=dt=>{if(!b.on||!G||!heroEl(0))return;time+=dt;sync();camera(dt);for(const o of objs.values())follow(o,dt);floorMarks();table(dt);dragTilt(dt);gl.render(scene,cam)};
+b.step=dt=>{if(!b.on||!G||!heroEl(0))return;time+=dt;sync();camera(dt);for(const o of objs.values())follow(o,dt);floorMarks();table(dt);gl.render(scene,cam)};
 /* slow graphics: draw fewer pixels, then smaller shadows */
 let slow=0;function loop(t){raf=requestAnimationFrame(loop);if(b.hold||document.hidden||$('#app').dataset.v!=='battle'){last=t;return}const d=t-last;last=t;if(d<=0)return;if(d<400)b.ms+=(d-b.ms)*.05;b.step(Math.min(d,50)/1000);
-  slow=b.ms>27&&time>4?slow+1:0;if(slow>90&&b.quality>0){b.quality--;slow=0;b.ms=16;if(!b.quality){key.shadow.mapSize.set(1024,1024);key.shadow.map?.dispose();key.shadow.map=null}place();render()}
-  if((b.n=(b.n||0)+1)%30===0)$('#b3s').textContent=`3D test · ${Math.round(1000/b.ms)} frames per second${b.quality<2?` · reduced detail ${2-b.quality}`:''}`}
+  slow=b.ms>27&&time>4?slow+1:0;if(slow>90&&b.quality>0){b.quality--;slow=0;b.ms=16;if(!b.quality){key.shadow.mapSize.set(1024,1024);key.shadow.map?.dispose();key.shadow.map=null}place();render()}}
 
 /* ---------- hooks into the 2D game ---------- */
 const layout0=layout,syncRow0=syncRow,shake0=shake,flash0=flash,core0=core,num0=num,syncHand0=syncHand;
@@ -280,21 +280,21 @@ FX.arrive=async(s,x)=>{if(!b.on)return FX0.arrive(s,x);const old=toks.has(x.u);s
   if(c.f==='slime'){sfx.splat();burst(p.x,p.y+p.h*.35,base(x.id)==='acid'?'acid':'goo',c.c>5?34:14,c.c>5?1.4:.8);o.squash=2.4}else{big?sfx.heavy():sfx.hit();burst(p.x,p.y+p.h*.4,'dust',big?38:16,big?1.6:.95);if(c.f!=='goblin')burst(p.x,p.y,el,big?30:12,big?1.3:.8)}
   ring(p.x,p.y+p.h*.2,EL[el][0],p.w*(big?1.9:1.2),420);b.light(p.x,p.y,EL[el][0],big?260:130,420);shake(big?15:c.c>=4?8:3);b.thump(o.p.x,o.p.z,.35+heavy*1.5,o);
   if(c.f==='dragon'||id0(x.id)){sfx.roar();flash(p.x,p.y,EL[c.fx==='frost'?'frost':'fire'][0],240,420)}await sleep(170)};
-/* the camera moves in on strong attacks, and the hit stands still for a moment */
+/* the camera moves in on strong attacks */
 FX.attack=async(x,t,strike)=>{const e=toks.get(x.u);if(!b.on||!e||calm)return FX0.attack(x,t,strike);const pw=might(x),strong=x.a>=5||(C[x.id].r||1)===3,a=mid(e),q=at(t);if(strong)b.focus((a.x+q.x*2)/3,(a.y+q.y*2)/3,1.05+Math.min(.07,pw*.035));
-  try{await FX0.attack(x,t,async()=>{if(strong){const A=document.getAnimations().filter(n=>n.playState==='running'&&!(n instanceof CSSAnimation));A.forEach(n=>n.pause());view.punch=.045;await sleep(65);A.forEach(n=>{try{n.play()}catch{}})}b.focus(view.fx,view.fy,1);await strike()})}finally{b.focus(view.fx,view.fy,1)}};
+  try{await FX0.attack(x,t,async()=>{b.focus(view.fx,view.fy,1);await strike()})}finally{b.focus(view.fx,view.fy,1)}};
 FX.die=async D=>{if(b.on)for(const d of D)shatter(objs.get(toks.get(d.x.u)));return FX0.die(D)};
 FX.draw=async(s,c)=>{if(b.on&&s===0&&!calm){const m=new T.Mesh(geo('held',()=>new T.BoxGeometry(.6,.8,.018)),b.cardM);m.castShadow=true;root.add(m);const n=G.p[0].hand.length;flyers.push({m,t:0,a:px(4.12,.4,1.42),b:{x:Math.min(W-80,W/2+n*LAY.cw*.42),y:H-LAY.cw*.9}});b.drew=1}return FX0.draw(s,c)};
 FX.over=async r=>{if(b.on){const h=heroEl(r==='win'?1:0),p=mid(h);b.focus(p.x,p.y,1.16);setTimeout(()=>b.on&&shatter(objs.get(h)),calm?0:760);setTimeout(()=>b.focus(p.x,p.y,1),1900)}return FX0.over(r)};
 FX.fused=async(s,q,r)=>{const z=FX0.fused(s,q,r);if(b.on){const o=objs.get(toks.get(q.u));if(o){o.vh=3.2;setTimeout(()=>b.thump(o.p.x,o.p.z,.8,o),260)}}return z};
 
 /* ---------- start ---------- */
-async function init(){const A=$('#battle'),c=canvas(1,1);c.id='b3d';const s=document.createElement('div');s.id='b3s';const t=document.createElement('button');t.className='ico';t.id='b3t';t.textContent='2D';t.setAttribute('aria-label','Switch between the 3D board and the 2D board');A.insertBefore(c,$('#stage'));A.append(s);
+async function init(){const A=$('#battle'),c=canvas(1,1);c.id='b3d';A.insertBefore(c,$('#stage'));
   try{gl=new T.WebGLRenderer({canvas:c,antialias:true,powerPreference:'high-performance'})}catch{b.failed='no WebGL';return}
   gl.toneMapping=T.ACESFilmicToneMapping;gl.toneMappingExposure=1.05;gl.shadowMap.enabled=true;gl.shadowMap.type=T.PCFShadowMap;scene=new T.Scene();root=new T.Group();scene.add(root);cam=new T.PerspectiveCamera(FOV,1.6,.5,60);rest=cam.clone();b.gl=gl;b.scene=scene;b.objs=objs;b.cam=()=>cam;b.px=px;
   c.addEventListener('webglcontextlost',e=>{e.preventDefault();b.want=false;layout()});
   try{await build()}catch(e){b.failed=String(e);console.warn('3D board:',e);return}
-  b.ready=true;$('#battle .corner').prepend(t);b.btn=t;t.textContent=b.want?'2D':'3D';t.onclick=()=>b.set(!b.want);layout();if(!b.manual)raf=requestAnimationFrame(loop);
+  b.ready=true;layout();if(!b.manual)raf=requestAnimationFrame(loop);
   /* the first card would stutter otherwise */
   try{await gl.compileAsync(scene,cam)}catch{}}
 b.init=init;return b})();
