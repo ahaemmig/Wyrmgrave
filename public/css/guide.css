@@ -8,7 +8,7 @@
 [data-tip],.card[data-card]{-webkit-touch-callout:none}
 
 /* ---------- hints in the first battle: a plate and an arrow, above the board and below the hand ---------- */
-#gh{position:absolute;left:0;top:0;z-index:9;width:min(316px,100vw - 20px);padding:11px 16px 5px;pointer-events:none;opacity:0;visibility:hidden;transition:opacity var(--fast) var(--in),visibility 0s var(--fast);text-align:center}
+#gh{position:absolute;left:0;top:0;z-index:9;width:min(max(316px,37vh),100vw - 20px);padding:11px 16px 5px;pointer-events:none;opacity:0;visibility:hidden;transition:opacity var(--fast) var(--in),visibility 0s var(--fast);text-align:center}
 #gh.on{opacity:1;visibility:visible;transition:opacity var(--mid) var(--out),translate var(--mid) var(--out)}
 #gh p{font:700 var(--t-m)/1.28 var(--text);color:#f6ead0;text-wrap:balance}
 #gh>div{display:flex;justify-content:center;gap:4px}
@@ -19,13 +19,13 @@
 #ghl svg{animation:ghbob 1.3s ease-in-out infinite}@keyframes ghbob{50%{translate:var(--ux) var(--uy)}}
 
 /* ---------- How to play: five pages of one book ---------- */
-#ov .box.gbook{width:min(1000px,100%);padding:20px clamp(12px,3vw,34px) 18px;gap:0;grid-template-rows:auto auto minmax(0,1fr) auto;max-height:calc(100vh - 32px);max-height:calc(100dvh - 32px)}
+#ov .box.gbook{width:min(max(1000px,118vh),100%);padding:20px clamp(12px,3vw,34px) 18px;gap:0;grid-template-rows:auto auto minmax(0,1fr) auto;max-height:calc(100vh - 32px);max-height:calc(100dvh - 32px)}
 #ov .gbook h2{font-size:var(--t-h2)}
 #gbt{display:flex;gap:2px;margin-top:8px;border-bottom:2px solid var(--brass2);width:100%;justify-content:center}
 #gbt button{min-height:46px;padding:6px clamp(9px,2.2vw,24px) 8px;font:700 var(--t-m)/1.1 var(--text);color:var(--dim);border-bottom:3px solid #0000;margin-bottom:-2px}#gbt button:hover{color:var(--bone)}#gbt button[aria-selected=true]{color:var(--gold);border-color:var(--gold)}#gbt :focus-visible{outline-offset:-3px}
-#gbp{width:100%;height:clamp(300px,62vh,520px);overflow:auto;display:grid;grid-template-rows:minmax(0,1fr) auto;gap:14px;padding:16px 2px 14px}
+#gbp{width:100%;height:clamp(300px,62vh,680px);overflow:auto;display:grid;grid-template-rows:minmax(0,1fr) auto;gap:14px;padding:16px 2px 14px}
 .gbook .rowb{padding-top:2px}
-.gp{display:flex;align-items:center;justify-content:center;gap:clamp(12px,3vw,40px);--c:clamp(104px,22vh,176px)}.gp .card{--w:var(--c)}
+.gp{display:flex;align-items:center;justify-content:center;gap:clamp(12px,3vw,40px);--c:clamp(92px,min(22vh,15.5vw),232px)}.gp .card{--w:var(--c)}
 .gx{display:grid;gap:4px;justify-items:center;text-align:center}.gx h3{font-size:var(--t-h3);color:#f7e6c2}#ov .gx p{font-size:var(--t-m);line-height:1.4;max-width:38em;text-wrap:balance}
 .gp figure{margin:0;position:relative;display:grid;justify-items:center;gap:9px}.gp figcaption,.gp li span,.gs span{font-size:var(--t-s);line-height:1.2;color:var(--gold);font-weight:700}
 .gp .vs{width:46px;height:46px;flex:none;color:var(--brass);align-self:start;margin-top:calc(var(--c)*.7 - 23px)}.gp .vs svg{width:100%;height:100%}
@@ -38,9 +38,9 @@
 .gt .two{display:flex}.gt .two .card{--w:calc(var(--c)*.82);rotate:-6deg;translate:14px 0}.gt .two .card+.card{rotate:6deg;translate:-14px 8px}
 .gt u{display:block;text-decoration:none;font:700 19px/1.2 var(--text);color:#fff3d8;padding:11px 18px 12px;border:2px solid var(--brass);border-radius:5px;background:linear-gradient(#b42b33,#7a151d);box-shadow:inset 0 1px 0 #ff9c8055,inset 0 0 0 2px #3a0a0e,0 4px 0 #2a0a0c,0 8px 18px #0009;white-space:nowrap}
 /* cards */
-.gc{display:flex;--c:clamp(150px,32vh,214px)}.gc ul{list-style:none;margin:0;padding:0;position:relative;width:clamp(92px,14vw,150px)}.gc li{position:absolute;top:var(--y);translate:0 -50%;font-weight:700;font-size:var(--t-s);line-height:1.15;color:var(--gold);display:flex;align-items:center;gap:8px;width:100%}
+.gc{display:flex;--c:clamp(150px,min(32vh,26vw),300px)}.gc ul{list-style:none;margin:0;padding:0;position:relative;width:clamp(92px,14vw,150px)}.gc li{position:absolute;top:var(--y);translate:0 -50%;font-weight:700;font-size:var(--t-s);line-height:1.15;color:var(--gold);display:flex;align-items:center;gap:8px;width:100%}
 .gc .l li{justify-content:flex-end;text-align:right}.gc li::before,.gc li::after{height:2px;background:var(--brass);flex:none}.gc .l li::after{content:"";width:26px;margin-right:-10px}.gc .r li::before{content:"";width:26px;margin-left:-10px}.gc li{z-index:1}
-.gs{display:grid;justify-items:center;gap:9px;--c:clamp(110px,24vh,160px)}
+.gs{display:grid;justify-items:center;gap:9px;--c:clamp(100px,min(24vh,17vw),215px)}
 /* fight and fuse */
 .gf .hit,.gp .hit{position:absolute;left:50%;top:calc(var(--c)*.55);translate:-50% -50%;width:74px;height:74px;display:grid;place-items:center;font:800 34px/1 var(--text);color:#fff;text-shadow:0 2px 0 #4a0a0c,0 0 6px #000}.gp .hit svg{position:absolute;inset:0;width:100%;height:100%}.gp .hit span{position:relative}
 .gp .dead .card{filter:grayscale(1) brightness(.6)}.gp .dead figcaption{color:var(--bad)}.gf,.gu{display:flex;align-items:center;justify-content:center;gap:clamp(8px,2vw,26px)}
@@ -54,9 +54,19 @@
 .gk{margin:0;columns:2;column-gap:30px;text-align:left}.gk div{break-inside:avoid;display:grid;grid-template-columns:22px 5.1em 1fr;gap:0 9px;align-items:baseline;padding:4.5px 0;font-size:clamp(14px,.7vmin + 10.6px,18px);line-height:1.22;text-wrap:pretty}.gk svg{width:20px;height:20px;color:var(--brass);align-self:start}.gk dt{font-weight:800;color:var(--gold)}.gk dd{margin:0}.gk p{padding:14px 0}
 @media(max-width:700px){
   #ov .box.gbook{padding:12px 10px 12px}#gbt{justify-content:space-between}#gbt button{padding-inline:4px;flex:1 1 auto}
-  #gbp{height:min(560px,64vh);gap:10px;padding-top:12px}.gp{--c:min(25vw,15vh);gap:6px;flex-wrap:wrap}.gp .vs{width:26px;height:26px;margin-top:calc(var(--c)*.7 - 13px)}
+  #gbp{height:min(560px,100vh - 214px);gap:8px;padding:10px 2px 8px}.gp{--c:min(25vw,15vh);gap:6px;flex-wrap:wrap}.gp .vs{width:26px;height:26px;margin-top:calc(var(--c)*.7 - 13px)}
   .gt{display:grid;grid-template-columns:1fr 1fr;gap:14px 26px}.gt li{grid-template-rows:calc(var(--c)*1.4) auto;gap:6px}.gt li+li::before{left:-21px}.gt li:nth-child(3)::before{display:none}.gt .two .card{--w:calc(var(--c)*.84)}
   .gc{--c:min(46vw,24vh)}.gc ul{width:23vw}.gs{display:none}.gc .l li::after,.gc .r li::before{width:14px}
-  .gp{--c:min(27vw,14.5vh)}.gf,.gu{flex-wrap:wrap;gap:12px 14px}.gp figcaption{min-height:0}.gf .g,.gu .three{flex:0 0 100%;margin:0;padding:12px 0 0;border-left:0;border-top:1px solid var(--brass2)}.gf .g figcaption{max-width:none}.gp .hit{width:52px;height:52px;font-size:24px}.gp figure{gap:6px}.gu{--c:min(23vw,14vh);gap:12px 7px}.gu .pair .card+.card{margin-left:-22px}.gt li:nth-child(4)::before{left:-12px}
+  .gp{--c:min(27vw,14.5vh,(100vh - 456px)/2.8)}.gf,.gu{flex-wrap:wrap;gap:12px 14px}.gp figcaption{min-height:0}.gf .g,.gu .three{flex:0 0 100%;margin:0;padding:12px 0 0;border-left:0;border-top:1px solid var(--brass2)}.gf .g figcaption{max-width:none}.gp .hit{width:52px;height:52px;font-size:24px}.gp figure{gap:6px}.gu{--c:min(23vw,14vh,(100vh - 456px)/2.8);gap:12px 7px}.gu .pair .card+.card{margin-left:-22px}.gt li:nth-child(4)::before{left:-12px}
   .gk{columns:1}.gk div{padding:6px 0;font-size:var(--t-s)}
 }
+/* a phone on its side: words beside the pictures */
+@media(max-height:520px){
+  #ov .box.gbook{padding:6px 14px 8px;grid-template-rows:auto minmax(0,1fr) auto}#ov .gbook h2{display:none}#gbt{margin-top:0}#gbt button{min-height:44px}
+  #gbp{height:auto;min-height:0;padding:8px 2px}#gbp:not([data-p="4"]){grid-template:minmax(0,1fr)/minmax(0,1fr) 14.5em;align-items:center;gap:16px}#ov .gx p{font-size:var(--t-s)}
+  .gp,.gu{--c:min(20.5vh,9.6vw)!important;gap:8px}.gp figure{gap:6px}.gp .gc{--c:min(40vh,21vw)!important}.gt{display:flex}.gt li:nth-child(3)::before{display:block}.gt li:nth-child(4)::before{left:-17px}.gf,.gu{flex-wrap:nowrap}.gf .g,.gu .three{flex:none!important;border-top:0!important;border-left:1px solid var(--brass2)!important;padding-top:0!important}.gc ul{width:84px}.gs{display:none}.gt{gap:22px}.gf .g figcaption{max-width:7em}.gt i{min-width:0}.gt li+li::before{left:-17px}.gp figcaption{min-height:0}
+  .gt u{font-size:14px;padding:8px 10px}.gt .two .card+.card{margin-left:-14px}.gf .g,.gu .three{margin-left:0;padding-left:12px}.gp .vs{width:26px;height:26px;margin-top:calc(var(--c)*.7 - 13px)}.gp .hit{width:46px;height:46px;font-size:21px}
+}
+/* very small phones: one picture less */
+@media(max-width:700px) and (max-height:600px) and (orientation:portrait){.gf .g,.gu .three{display:none}.gf,.gu{--c:min(26vw,14vh)}}
+@media(max-width:700px),(max-height:520px){.gt .card .tx{display:none}}/* too small to read, the picture says enough */
