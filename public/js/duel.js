@@ -98,4 +98,4 @@ function duelMenu(){dialog(`<h2>Menu</h2><p>The duel goes on while this is open.
 $('#btalk').onclick=()=>{const o=document.querySelector('.talk');if(o)return o.remove();const d=document.createElement('div');d.className='talk panel';d.innerHTML=TALK.map((t,i)=>`<button data-i="${i}">${t}</button>`).join('');$('#battle').append(d);d.onclick=e=>{const b=e.target.closest('[data-i]');if(!b)return;d.remove();say(TALK[b.dataset.i],2200,true);post('emote',{i:+b.dataset.i})}};
 /* turn clock: shown for the last 30 seconds */
 function tick(m){DL.until=Date.now()+(m.ms||0)}
-setInterval(()=>{const c=$('#clock');if(!duel||!G||G.over){if(c.textContent)c.textContent='';return}const s=Math.max(0,Math.ceil((DL.until-Date.now())/1000));c.textContent=s<=30?s:'';c.classList.toggle('low',s<=10&&G.act===0)},400);
+setInterval(()=>{const c=$('#clock');if(!duel||!G||G.over){if(c.textContent)c.textContent='';return}const s=Math.max(0,Math.ceil((DL.until-Date.now())/1000));c.textContent=s>0&&s<=30?s:'';c.classList.toggle('low',s<=10&&G.act===0)},400);
