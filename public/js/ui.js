@@ -232,7 +232,7 @@ const rowBox=s=>{const r=$('#row'+s).getBoundingClientRect();return{x0:Math.max(
 const CAST={
   firebolt:async(a,L)=>{sfx.fire();await shoot(a,at(L[0]),'fire',{size:1.3});boom(L[0],'fire',1.1)},
   frostbind:async(a,L)=>{sfx.ice();await shoot(a,at(L[0]),'frost');boom(L[0],'frost',1.2)},
-  sparks:async(a,L)=>{for(const t of L){sfx.zap();lightning(a,at(t));burst(at(t).x,at(t).y,'arcane',14,.8);await sleep(130)}},
+  sparks:async(a,L)=>{for(const t of L){sfx.zap();lightning(a,at(t));stormHit(at(t),.8);await sleep(130)}},
   meteor:async(a,L)=>{const p=at(L[0]);sfx.whoosh();await shoot({x:p.x+innerWidth*.35,y:-90},p,'fire',{size:2.6,ms:520,arc:0,ease:1});boom(L[0],'fire',2.2);ring(p.x,p.y,'#ffb03a',240,600,16);sfx.heavy();shake(16)},
   hail:async(a,L,s)=>{const b=rowBox(1-s);sfx.ice();shards(b.x0,b.x1,b.y,'frost',44);await sleep(520);for(const t of L)burst(at(t).x,at(t).y,'frost',14);sfx.ice();shake(6)},
   heal:async(a,L)=>holyOn(L),wardlight:async(a,L)=>{const p=at(L[0]);sfx.buff();beam(p.x,p.y,'#fff0b0',60);ring(p.x,p.y,'#ffe9a0',90,500);await sleep(320)},
@@ -247,7 +247,7 @@ const CAST={
   siphon:async(a,L)=>{const p=at(L[0]);sfx.soul();await shoot(a,p,'soul',{ms:260});boom(L[0],'soul',1.2);for(let i=0;i<4;i++){shoot({x:p.x+R(-20,20),y:p.y+R(-20,20)},a,'blood',{ms:420,size:.7,arc:R(-.4,.4)});await sleep(60)}},
   opengrave:async()=>{},
   plague:async(a,L,s)=>{const b=rowBox(1-s);sfx.soul();fog(b.x0,b.x1,b.y,'#2f3d1c',40);fog(b.x0,b.x1,b.y,'#1c1420',26);await sleep(760);for(const t of L){burst(at(t).x,at(t).y,'acid',22,.9);sfx.splat()}},
-  chainbolt:async(a,L)=>{sfx.thunder();lightning(a,at(L[0]));lightning(a,at(L[0]),'#d8f6ff');boom(L[0],'arcane',1.2);await sleep(140)},
+  chainbolt:async(a,L)=>{sfx.thunder();lightning(a,at(L[0]));lightning(a,at(L[0]),'#d8f6ff');stormHit(at(L[0]),1.2);shake(6);await sleep(140)},
   riptide:async(a,L)=>{const p=at(L[0]);sfx.wave();waveHit(a,p,460);await sleep(400);burst(p.x,p.y,'water',34,1.3);ring(p.x,p.y,'#8fd8f4',120,460)},
   maelstrom:async(a,L,s)=>{const b=rowBox(1-s);vortex((b.x0+b.x1)/2,b.y,Math.min(420,(b.x1-b.x0)*.46),2300);sfx.wave();await sleep(500);CAST.maelstrom.again(a,L,s)}};
 Object.assign(CAST,{
@@ -262,7 +262,7 @@ Object.assign(CAST,{
   ale:async(a,L)=>{const p=at(L[0]);sfx.coin();motes(p.x,p.y,'gold',28);ring(p.x,p.y,'#ffcf5a',100,460);await sleep(300)},
   arrowrain:async(a,L,s)=>{const b=rowBox(1-s);for(let i=0;i<(calm?5:20);i++){const x=R(b.x0,b.x1);setTimeout(()=>{if(i%3===0)sfx.arrow();arrowFly({x:x-90,y:-40},{x,y:b.y+R(-30,40)},{ms:230,glow:'#8cff6a',el:'leaf',s:.9})},i*24)}await sleep(640);for(const t of L)burst(at(t).x,at(t).y,'leaf',12)},
   moonspring:async(a,L,s)=>{sfx.heal();const b=rowBox(s);ring((b.x0+b.x1)/2,b.y,'#bfe8ff',(b.x1-b.x0)*.4,800,12);for(const t of L)motes(at(t).x,at(t).y,'frost',18);await sleep(420)},
-  icespikes:async(a,L)=>{const p=at(L[0]);sfx.ice();shake(5);spikes(p,9);await sleep(210);sfx.heavy();burst(p.x,p.y,'frost',34,1.3);shake(10)},
+  icespikes:async(a,L)=>{const p=at(L[0]);sfx.ice();shake(5);await iceHit(p,1.5);sfx.heavy();shake(10)},
   frozenhour:async(a,L)=>{const x=innerWidth/2,y=innerHeight*.4;sfx.ice();ring(x,y,'#bfeaff',innerWidth*.6,900,18);ring(x,y,'#ffffff',innerWidth*.4,700,8);flash(x,y,'#bfeaff',300,700);await sleep(480)},
   sanctuary:async(a,L,s)=>{const b=rowBox(s);sfx.choir();dome((b.x0+b.x1)/2,b.y+70,Math.min(560,(b.x1-b.x0)*.52),210);await sleep(520)},
   renewal:async(a,L,s)=>{const b=rowBox(s),x=(b.x0+b.x1)/2;sfx.choir();beam(x,b.y,'#fff0b0',170);feathers(x,b.y,24,260);await sleep(620)},
@@ -277,8 +277,8 @@ const ARRIVE={
   gorgon:async(a,L)=>{sfx.stone();eyeBeams(a,at(L[0]),520);await sleep(430);burst(at(L[0]).x,at(L[0]).y,'stone',26)},
   seraph:async(a,L)=>{if(!L.length||isH(L[0]))return holyOn(L);const p=at(L[0]);beam(p.x,p.y,'#ffd98a',100);sfx.heal();lightSword(p,1.4);await sleep(260);sfx.heavy();burst(p.x,p.y,'holy',44,1.4);ring(p.x,p.y,'#ffe9a8',170,520);shake(12);await sleep(160)},
   kraken:async(a,L)=>{sfx.wave();sfx.roar();L.forEach(t=>tentacles(at(t),760));await sleep(420);sfx.heavy();shake(16);L.forEach(t=>burst(at(t).x,at(t).y,'water',18))},
-  stormgiant:async(a,L)=>{for(const t of L){const p=at(t);sfx.thunder();lightning({x:p.x+R(-50,50),y:-10},p);burst(p.x,p.y,'arcane',16);await sleep(110)}shake(9)},
-  thunderbird:async(a,L)=>{sfx.thunder();lightning(a,at(L[0]));lightning({x:at(L[0]).x,y:-10},at(L[0]));boom(L[0],'arcane',1);await sleep(160)},
+  stormgiant:async(a,L)=>{for(const t of L){const p=at(t);sfx.thunder();lightning({x:p.x+R(-50,50),y:-10},p);stormHit(p,1);await sleep(110)}shake(9)},
+  thunderbird:async(a,L)=>{sfx.thunder();lightning(a,at(L[0]));lightning({x:at(L[0]).x,y:-10},at(L[0]));stormHit(at(L[0]),1);await sleep(160)},
   vampire:async(a,L)=>{if(isH(L[0]))return holyOn(L);sfx.whoosh();batSwarm(a,at(L[0]));await sleep(420);burst(at(L[0]).x,at(L[0]).y,'blood',20)},
   bonedragon:async(a,L)=>{sfx.roar();await Promise.all(L.map(t=>breath(a,at(t),'soul',420)));L.forEach(t=>boom(t,'soul',.9))},
   kegger:async(a,L)=>{sfx.heavy();sfx.fire();L.forEach(t=>boom(t,'fire',1.1));shake(12);await sleep(160)},
@@ -300,7 +300,7 @@ const ARRIVE={
   envy:async(a,L)=>{sfx.stone();eyeBeams(a,at(L[0]),460);spiral(a.x,a.y,460,130,'acid');await sleep(420)},
   pride:async(a,L)=>{sfx.evil();for(const t of L){const p=at(t);beam(p.x,p.y,'#a070ff',90);burst(p.x,p.y,'shadow',28,1.2)}shake(10);await sleep(380)},
   treant:async(a,L)=>{const p=at(L[0]);sfx.heal();motes(a.x,a.y,'leaf',14);await shoot(a,p,'leaf',{ms:360,size:.8});motes(p.x,p.y,'leaf',16)}};
-function boom(t,el,pw=1){const p=at(t);flash(p.x,p.y,EL[el][0],110*pw);burst(p.x,p.y,el,Math.round(26*pw),pw);if(pw>1)shake(5*pw)}
+function boom(t,el,pw=1){const p=at(t);if(el==='fire'||el==='frost'){el==='fire'?fireHit(p,pw):iceHit(p,pw);if(pw>1)shake(5*pw);return}flash(p.x,p.y,EL[el][0],110*pw);burst(p.x,p.y,el,Math.round(26*pw),pw);if(pw>1)shake(5*pw)}
 async function holyOn(L){sfx.heal();for(const t of L){const p=at(t);motes(p.x,p.y,'holy',26);flash(p.x,p.y,'#ffe08a',90)}await sleep(280)}
 const id0=i=>/^(cerberus|magma|lavaserpent|wrath)/.test(i);
 let cast0=null;
@@ -347,37 +347,38 @@ const FX={
   /* the attack itself: wind up, strike in the creature's own style, recoil */
   async attack(x,t,strike){const e=toks.get(x.u);if(!e){await strike();return}const k=C[x.id].fx,a=mid(e),b=at(t),dx=b.x-a.x,dy=b.y-a.y,d=Math.hypot(dx,dy)||1,ux=dx/d,uy=dy/d;e.style.zIndex=30;const go=(f,o)=>e.animate(f,{fill:'forwards',...o});
     const ranged={bolt:'arcane',fireball:'fire',fire:'fire',frost:'frost'}[k];
-    const rk=C[x.id].rk||1,special={lightning:async(m)=>{sfx.thunder();lightning(m,b);lightning(m,b,'#d8f6ff');await sleep(90);lightning(m,b);burst(b.x,b.y,'arcane',26);shake(7)},
+    const rk=C[x.id].rk||1,pw=might(x),el={lightning:'storm',icicle:'frost',fire:'fire',fireball:'fire',frost:'frost'}[k],special={lightning:async(m)=>{sfx.thunder();if(pw>.95)runeCircle(m.x,m.y,34*pw,'#58c8ff',420,.55,Math.atan2(uy,ux)+1.571);bolt(m,b,'#7fe0ff',2+pw*2);if(pw>1.05)bolt(m,b,'#a9c8ff',1+pw);await sleep(70);stormHit(b,pw);if(pw>1.25){const q={x:b.x+R(-50,50),y:Math.max(26,b.y-b.h*1.15)};runeCircle(q.x,q.y,62*pw,'#58c8ff',620,.4);await sleep(130);bolt(q,b,'#bfe8ff',2+pw*1.6);flash(b.x,b.y,'#d8f6ff',170*pw,260)}else await sleep(40);shake(4+5*pw)},
       soul:async m=>{sfx.soul();shoot(m,b,'soul',{ms:330,arc:.35});await shoot(m,b,'soul',{ms:330,arc:-.35});burst(b.x,b.y,'soul',26);ring(b.x,b.y,'#5fd8b8',90,380)},
       soulfire:async m=>{sfx.roar();sfx.soul();await breath(m,b,'soul',500);boom(t,'soul',1.5)},scream:async m=>{sfx.scream();screamRings(m,b);await sleep(390);ring(b.x,b.y,'#d6c8ff',110,360);burst(b.x,b.y,'shadow',18);shake(8)},
       wave:async m=>{sfx.wave();waveHit(m,b);await sleep(380);burst(b.x,b.y,'water',36,1.2);shake(7)},gaze:async m=>{sfx.stone();eyeBeams(m,b,460);await sleep(330);burst(b.x,b.y,'stone',26);flash(b.x,b.y,'#c8d86a',100)},
       bats:async m=>{sfx.whoosh();batSwarm(m,b);await sleep(410);jaws(b.x,b.y,.8);burst(b.x,b.y,'blood',20)},tentacle:async()=>{sfx.wave();tentacles(b);await sleep(370);sfx.heavy();burst(b.x,b.y,'water',34,1.3);shake(15)},
       vine:async m=>{sfx.whoosh();vines(m,b);await sleep(330);burst(b.x,b.y,'leaf',34,1.1);sfx.hit();shake(8)},arrow:async m=>{sfx.arrow();await arrowFly(m,b,{ms:210,lob:14});burst(b.x,b.y,'leaf',12);burst(b.x,b.y,'steel',10)},lightarrow:async m=>{sfx.arrow();sfx.heal();await arrowFly(m,b,{ms:230,glow:'#ffd76a',el:'holy',s:1.2});burst(b.x,b.y,'holy',28,1.1);flash(b.x,b.y,'#ffe9a8',120)},
-      cannon:async m=>{sfx.cannon();flash(m.x,m.y,'#ffb03a',110,220);burst(m.x,m.y,'dust',16,.8);shake(5);await shoot(m,b,'fire',{ms:190,size:.9,arc:0});boom(t,'fire',1.3);burst(b.x,b.y,'dust',18,1.2);shake(9)},
+      cannon:async m=>{sfx.cannon();flash(m.x,m.y,'#ffb03a',110,220);burst(m.x,m.y,'dust',16,.8);shake(5);await shoot(m,b,'fire',{ms:190,size:.9,arc:0});boom(t,'fire',Math.min(1.3,pw));burst(b.x,b.y,'dust',18,1.2);shake(9)},
       hammer:async()=>{sfx.whoosh();bigHammer(b.x,b.y,Math.max(.75,b.w/110));await sleep(225);sfx.hammer();ring(b.x,b.y+18,'#ffcf7a',150,420,14);burst(b.x,b.y,'steel',22,1.2);burst(b.x,b.y,'dust',12);shake(12)},
-      whip:async m=>{sfx.whip();whipCrack(m,b);await sleep(170);burst(b.x,b.y,'fire',26,1);slash(b.x,b.y,-.5,150,'#ffe9a8','#ff5a1e',240,.2)},
-      icicle:async m=>{sfx.ice();for(const o of[-18,18,0])shoot({x:m.x+o,y:m.y},{x:b.x+o*.4,y:b.y},'frost',{ms:230,arc:0,size:.7});await sleep(230);spikes(b,6);burst(b.x,b.y,'frost',26,1.1);shake(7)},
+      whip:async m=>{sfx.whip();whipCrack(m,b);await sleep(170);fireHit(b,pw*.75);slash(b.x,b.y,-.5,150,'#ffe9a8','#ff5a1e',240,.2)},
+      icicle:async m=>{sfx.ice();if(pw>1.2)iceRow(m,{x:b.x-ux*b.w*.4,y:b.y-uy*b.h*.4},pw*.8);for(const o of[-18,18,0])shoot({x:m.x+o,y:m.y},{x:b.x+o*.4,y:b.y},'frost',{ms:230,arc:0,size:.5+pw*.25});await sleep(230);await iceHit(b,pw);shake(4+5*pw)},
       holy:async()=>{sfx.heal();beam(b.x,b.y,'#ffe9a8',70);lightSword(b,Math.max(.8,b.w/110));await sleep(230);sfx.blade();burst(b.x,b.y,'holy',30,1.1);shake(8)}}[k];
     const gold=()=>{if(rk<2)return;burst(b.x,b.y,'holy',12*rk,1);ring(b.x,b.y,'#ffd98a',70*rk,420,8*rk);if(rk>2){shake(12);flash(b.x,b.y,'#ffd98a',180,320)}};
     if(k==='shade'){sfx.soul();burst(a.x,a.y,'shadow',26);go([{opacity:1,transform:'none'},{opacity:0,transform:'scale(.6)'}],{duration:170});await sleep(230);const to=`translate(${dx-ux*b.w*.2}px,${dy-uy*b.h*.55}px)`;burst(b.x,b.y,'shadow',14);go([{opacity:0,transform:to+' scale(1.3)'},{opacity:1,transform:to+' scale(1.05)'}],{duration:90});await sleep(80);sfx.blade();slash(b.x,b.y,-.8,190,'#fff','#c9a0ff');await sleep(90);sfx.blade();slash(b.x,b.y,.8,190,'#fff','#c9a0ff');gold();await strike();if(toks.get(x.u)===e){go([{opacity:1,transform:to},{opacity:0,transform:to+' scale(.7)'}],{duration:120});await sleep(130);go([{opacity:0,transform:'scale(.7)'},{opacity:1,transform:'none'}],{duration:170});await sleep(150)}}
-    else if(special){const back=`translate(${-ux*16}px,${-uy*16}px) scale(1.16)`;go([{transform:'none'},{transform:back,filter:'brightness(1.5)'}],{duration:190,easing:'ease-out'});await sleep(190);go([{transform:back},{transform:`translate(${ux*20}px,${uy*20}px) scale(1.16)`}],{duration:110});await special({x:a.x+ux*a.w*.4,y:a.y+uy*a.h*.4});gold();await strike();go([{transform:`translate(${ux*20}px,${uy*20}px) scale(1.16)`},{transform:'none'}],{duration:200});await sleep(150)}
-    else if(ranged){const back=`translate(${-ux*16}px,${-uy*16}px) scale(1.14)`;go([{transform:'none'},{transform:back}],{duration:170,easing:'ease-out'});if(k==='fire'||k==='frost'){(k==='fire'?sfx.roar:sfx.ice)();flash(a.x,a.y,EL[ranged][0],90,300)}await sleep(170);
+    else if(special){if(el)charge(a,el,pw);const back=`translate(${-ux*16}px,${-uy*16}px) scale(1.16)`;go([{transform:'none'},{transform:back,filter:'brightness(1.5)'}],{duration:190,easing:'ease-out'});await sleep(190);go([{transform:back},{transform:`translate(${ux*20}px,${uy*20}px) scale(1.16)`}],{duration:110});await special({x:a.x+ux*a.w*.4,y:a.y+uy*a.h*.4});gold();await strike();go([{transform:`translate(${ux*20}px,${uy*20}px) scale(1.16)`},{transform:'none'}],{duration:200});await sleep(150)}
+    else if(ranged){if(el)charge(a,el,pw);const back=`translate(${-ux*16}px,${-uy*16}px) scale(1.14)`;go([{transform:'none'},{transform:back}],{duration:170,easing:'ease-out'});if(k==='fire'||k==='frost'){(k==='fire'?sfx.roar:sfx.ice)();flash(a.x,a.y,EL[ranged][0],90,300)}await sleep(170);
       go([{transform:back},{transform:`translate(${ux*22}px,${uy*22}px) scale(1.16)`}],{duration:110});const m={x:a.x+ux*a.w*.4,y:a.y+uy*a.h*.4};
-      if(k==='fire'||k==='frost'){k==='fire'?sfx.fire():sfx.ice();await breath(m,b,ranged,480)}else{sfx[k==='fireball'?'fire':'bolt']();await shoot(m,b,ranged,{ms:270,lob:k==='fireball'?60:0,size:1.1})}
-      boom(t,ranged,k==='fire'||k==='frost'?1.5:1);gold();await strike();go([{transform:`translate(${ux*22}px,${uy*22}px) scale(1.16)`},{transform:'none'}],{duration:200});await sleep(150)}
+      if(k==='fire'||k==='frost'){k==='fire'?sfx.fire():sfx.ice();if(k==='frost')setTimeout(()=>iceRow(m,{x:b.x-ux*b.w*.4,y:b.y-uy*b.h*.4},pw,220),90);await breath(m,b,ranged,480,pw)}else{sfx[k==='fireball'?'fire':'bolt']();await shoot(m,b,ranged,{ms:270,lob:k==='fireball'?60:0,size:k==='fireball'?.45+pw*.6:1.1})}
+      if(ranged==='frost'){await iceHit(b,pw);shake(4+5*pw)}else if(ranged==='fire'){fireHit(b,pw);shake(3+5*pw)}else boom(t,ranged,1);gold();await strike();go([{transform:`translate(${ux*22}px,${uy*22}px) scale(1.16)`},{transform:'none'}],{duration:200});await sleep(150)}
     else{const heavy=k==='slam',wind=heavy?210:150,back=`translate(${-ux*26}px,${-uy*26-(heavy?18:0)}px) scale(${heavy?1.28:1.16}) rotate(${dx>0?-6:6}deg)`,reach=Math.max(0,d-(a.h*.5+b.h*.34)),hitT=`translate(${ux*reach}px,${uy*reach}px) scale(1.12) rotate(${dx>0?5:-5}deg)`;
       go([{transform:'none'},{transform:back}],{duration:wind,easing:'ease-out'});await sleep(wind);sfx.whoosh();if(k==='dive'||rk>2)for(let i=0;i<9;i++)setTimeout(()=>trail(a.x+ux*reach*i/8,a.y+uy*reach*i/8,k==='dive'?'fire':'holy',6,1.5),i*12);go([{transform:back},{transform:hitT}],{duration:heavy?130:115,easing:'cubic-bezier(.6,0,1,.7)'});await sleep(heavy?125:108);
       const ang=Math.atan2(uy,ux),s=Math.max(.7,b.w/110);
       if(k==='blade'){sfx.blade();slash(b.x,b.y,-.65,170*s,'#fff','#8fd0ff');burst(b.x,b.y,'steel',14)}
       else if(k==='thrust'){sfx.blade();pierce(b.x-ux*120,b.y-uy*120,b.x+ux*46,b.y+uy*46);burst(b.x,b.y,'steel',16)}
-      else if(k==='fireblade'){sfx.blade();sfx.fire();slash(b.x,b.y,-.6,190*s,'#fff3c0','#ff6a1e',280);burst(b.x,b.y,'fire',28,1.1);shake(7)}
+      else if(k==='fireblade'){sfx.blade();sfx.fire();slash(b.x,b.y,-.6,190*s,'#fff3c0','#ff6a1e',280);fireHit(b,pw*.8);shake(7)}
       else if(k==='scythe'){sfx.blade();sfx.soul();slash(b.x,b.y,-.2,230*s,'#efe0ff','#8a4ad0',320,.62);burst(b.x,b.y,'shadow',26,1.1);shake(7)}
       else if(k==='bone'){sfx.blade();slash(b.x,b.y,.65,165*s,'#fff7e0','#5fd8b8');burst(b.x,b.y,'bone',22)}
-      else if(k==='dive'){sfx.fire();sfx.heavy();burst(b.x,b.y,'fire',56,1.7);ring(b.x,b.y,'#ffb03a',190,460,14);for(const q of[-1,1])slash(b.x+q*42,b.y,q*.9,150*s,'#ffe9a8','#ff8a1e',340,.4);shake(12)}
+      else if(k==='dive'){sfx.fire();sfx.heavy();fireHit(b,pw*1.15);for(const q of[-1,1])slash(b.x+q*42,b.y,q*.9,150*s,'#ffe9a8','#ff8a1e',340,.4);shake(12)}
       else if(k==='claw'){sfx.blade();claws(b.x-20*s,b.y,s);burst(b.x,b.y,'rage',12,.8)}
       else if(k==='bite'){sfx.hit();jaws(b.x,b.y,1.25*s);await sleep(90)}
       else if(k==='splat'){sfx.splat();burst(b.x,b.y,base(x.id)==='acid'?'acid':'goo',30,1.1);flash(b.x,b.y,base(x.id)==='acid'?'#e6e23e':'#7fd05a',90)}
       else{sfx.heavy();ring(b.x,b.y,'#ffcf9a',150*s,420,14);burst(b.x,b.y,'dust',26,1.3);shake(12)}
+      if(has(x,'chill'))iceHit(b,pw*.7);
       gold();await strike();if(toks.get(x.u)===e){go([{transform:hitT},{transform:`translate(${ux*reach*.4}px,${uy*reach*.4}px) scale(1.06)`,offset:.4},{transform:'none'}],{duration:260,easing:'ease-out'});await sleep(190)}}
     e.getAnimations().forEach(q=>{if(q.effect.getTiming().fill==='forwards'&&!(q instanceof CSSTransition))setTimeout(()=>q.cancel(),90)});e.style.zIndex=''}};
 Object.assign(FX,{
@@ -386,7 +387,7 @@ Object.assign(FX,{
   async fused(s,b,r){const all=[...toks.values()];all.forEach(t=>t.style.transition='none');render();const e=toks.get(b.u);if(!e)return;e.getBoundingClientRect();all.forEach(t=>t.style.transition='');const p=mid(e);sfx.forge();flash(p.x,p.y,'#ffe9a8',230,420);ring(p.x,p.y,'#ffd98a',170,560,14);burst(p.x,p.y,'fire',34,1.3);burst(p.x,p.y,'holy',30,1.2);shake(r>2?16:9);if(!calm)rays(p.x,p.y,'#ffd98a',900,230);e.getAnimations().forEach(q=>q.id==='fz'&&q.cancel());e.animate([{transform:'scale(.6)',filter:'brightness(5)'},{transform:'scale(1.35)',filter:'brightness(1.8)',offset:.4},{transform:'none',filter:'none'}],{duration:480});e.style.zIndex='';await sleep(460);if(r>2)await legend(b.id)},
   async rise(s,x){render();const e=toks.get(x.u);if(!e)return;const p=mid(e);sfx.soul();motes(p.x,p.y+20,'soul',26);ring(p.x,p.y+p.h*.35,'#5fd8b8',p.w,480);e.animate([{transform:'translateY(40%) scale(.7)',opacity:0,filter:'brightness(.2)'},{transform:'none',opacity:1,filter:'none'}],{duration:480,easing:'ease-out'});await sleep(420)},
   async raise(s){const b=rowBox(s),x=(b.x0+b.x1)/2;sfx.soul();beam(x,b.y,'#5fd8b8',120);burst(x,b.y+40,'dust',26,1.2);burst(x,b.y+30,'bone',18);motes(x,b.y+30,'soul',30);shake(6);await sleep(360)},
-  async arc(f,t){sfx.zap();lightning(at(f),at(t));const p=at(t);burst(p.x,p.y,'arcane',14,.8);await sleep(110)},
+  async arc(f,t){sfx.zap();lightning(at(f),at(t));stormHit(at(t),.8);await sleep(110)},
   async stone(L){render();for(const t of L){const p=at(t);burst(p.x,p.y,'stone',22);elOf(t)?.animate([{filter:'brightness(2.5)'},{filter:'none'}],{duration:420})}await sleep(280)},
   async bounce(s,x){const e=toks.get(x.u);if(!e)return;e.style.zIndex=30;const p=mid(e),y=s?-p.y-120:innerHeight-p.y+120;e.animate([{transform:'none',opacity:1},{transform:'translateY(14px) scale(1.08)',offset:.2},{transform:`translateY(${y}px) rotate(${s?-24:24}deg) scale(.5)`,opacity:.2}],{duration:420,fill:'forwards',easing:'ease-in'});sfx.whoosh();await sleep(400)}});
 /* once a battle is left, its leftover events stop drawing */

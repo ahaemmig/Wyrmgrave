@@ -4,13 +4,15 @@ const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
 const sleep=ms=>new Promise(r=>setTimeout(r,calm?ms*.45:ms));
 const R=(a,b)=>a+Math.random()*(b-a);
 const cv=$('#fx'),cx=cv.getContext('2d');let parts=[],raf=0,lastT=0,DPR=1;
+/* how long a frame takes on average, and how many particles are in the air: elements.js draws less when either is high */
+let frameMs=16,load=0;
 function fit(){DPR=Math.min(devicePixelRatio||1,1.5);cv.width=innerWidth*DPR;cv.height=innerHeight*DPR}
 const sprites={};
 function glowSprite(c){if(sprites[c])return sprites[c];const s=document.createElement('canvas');s.width=s.height=64;const x=s.getContext('2d'),g=x.createRadialGradient(32,32,0,32,32,32);g.addColorStop(0,'#fff');g.addColorStop(.22,c);g.addColorStop(1,c+'00');x.fillStyle=g;x.fillRect(0,0,64,64);return sprites[c]=s}
 function smokeSprite(c){const k='s'+c;if(sprites[k])return sprites[k];const s=document.createElement('canvas');s.width=s.height=64;const x=s.getContext('2d'),g=x.createRadialGradient(32,32,2,32,32,31);g.addColorStop(0,c+'bb');g.addColorStop(1,c+'00');x.fillStyle=g;x.fillRect(0,0,64,64);return sprites[k]=s}
-function add(p){parts.push(p);if(!raf){lastT=performance.now();raf=requestAnimationFrame(step)}}
-function step(t){const dt=Math.min(40,t-lastT)/1000;lastT=t;cx.setTransform(DPR,0,0,DPR,0,0);cx.clearRect(0,0,innerWidth,innerHeight);
-  const live=[];for(const p of parts){p.t=(p.t||0)+dt;const k=p.t/p.max;if(k>=1)continue;live.push(p);
+function add(p){parts.push(p);load+=p.n||1;if(!raf){lastT=performance.now();raf=requestAnimationFrame(step)}}
+function step(t){const dt=Math.max(0,Math.min(40,t-lastT))/1000;if(t-lastT>4&&t-lastT<200)frameMs+=(t-lastT-frameMs)*.08;lastT=t;load=0;cx.setTransform(DPR,0,0,DPR,0,0);cx.clearRect(0,0,innerWidth,innerHeight);
+  const live=[];for(const p of parts){p.t=(p.t||0)+dt;const k=p.t/p.max;if(k>=1)continue;live.push(p);load+=p.n||1;
     if(p.draw){if(p.t<0)continue;cx.globalAlpha=1;cx.globalCompositeOperation='source-over';cx.save();p.draw(k,cx,dt);cx.restore();continue}
     if(p.t<0)continue;p.vy+=(p.g||0)*dt;const d=Math.exp(-(p.drag||0)*dt);p.vx*=d;p.vy*=d;p.x+=p.vx*dt;p.y+=p.vy*dt;
     const a=(p.a??1)*(k<.12?k/.12:1-(k-.12)/.88),sz=p.size*(1+(p.grow||0)*k);cx.globalAlpha=Math.max(0,a);cx.globalCompositeOperation=p.add?'lighter':'source-over';
@@ -37,13 +39,13 @@ function jaws(x,y,s=1){add({max:.36,draw(k,g){g.translate(x,y);const o=k<.4?1-k/
 function pierce(x0,y0,x1,y1){add({max:.24,draw(k,g){g.globalCompositeOperation='lighter';const a=Math.min(1,k*2.4);g.globalAlpha=1-k;g.lineCap='round';for(const[w,c]of[[16,'#7fb8d8'],[6,'#ffffff']]){g.strokeStyle=c;g.lineWidth=w*(1-k*.6);g.beginPath();g.moveTo(x0+(x1-x0)*k*.6,y0+(y1-y0)*k*.6);g.lineTo(x0+(x1-x0)*a,y0+(y1-y0)*a);g.stroke()}}})}
 function trail(x,y,el,n=2,s=1){if(calm)return;const c=EL[el];for(let i=0;i<n;i++)add({x:x+R(-5,5),y:y+R(-5,5),vx:R(-34,34),vy:R(-34,34),drag:1,g:el==='goo'||el==='acid'?300:-50,max:R(.22,.5),size:R(12,30)*s,sp:glowSprite(c[i%3]),add:1})}
 /* a flying orb; resolves on impact */
-async function shoot(a,b,el,o={}){const ms=o.ms||360,arc=o.arc??.12,s=o.size||1,c=EL[el];const nx=-(b.y-a.y)*arc,ny=(b.x-a.x)*arc,mx=(a.x+b.x)/2+nx,my=(a.y+b.y)/2+ny-(o.lob||0);
+async function shoot(a,b,el,o={}){if(el==='fire')return fireOrb(a,b,o);if(el==='frost')return iceLance(a,b,o);const ms=o.ms||360,arc=o.arc??.12,s=o.size||1,c=EL[el];const nx=-(b.y-a.y)*arc,ny=(b.x-a.x)*arc,mx=(a.x+b.x)/2+nx,my=(a.y+b.y)/2+ny-(o.lob||0);
   add({max:ms/1000,draw(k,g){const q=o.ease?k*k:k,u=1-q,x=u*u*a.x+2*u*q*mx+q*q*b.x,y=u*u*a.y+2*u*q*my+q*q*b.y;g.globalCompositeOperation='lighter';const r=56*s*(1+.12*Math.sin(k*40));g.drawImage(glowSprite(c[0]),x-r,y-r,r*2,r*2);g.drawImage(glowSprite(c[1]),x-r*.5,y-r*.5,r,r);trail(x,y,el,3,s)}});await sleep(calm?ms*2:ms)}
 /* a cone of breath from a to b */
-async function breath(a,b,el,ms=520){const n=calm?14:78,ang=Math.atan2(b.y-a.y,b.x-a.x),d=Math.hypot(b.x-a.x,b.y-a.y),c=EL[el];
+async function breath(a,b,el,ms=520,pw=1){if(el==='fire'||el==='frost')return elementBreath(a,b,el,ms,pw);const n=calm?14:78,ang=Math.atan2(b.y-a.y,b.x-a.x),d=Math.hypot(b.x-a.x,b.y-a.y),c=EL[el];
   for(let i=0;i<n;i++){const t=R(.32,.5),w=ang+R(-.2,.2),v=d/t*R(.8,1.12);add({t:-(i/n)*ms/1000,x:a.x,y:a.y,vx:Math.cos(w)*v,vy:Math.sin(w)*v,drag:.5,max:t+.1,size:R(20,40),grow:2,sp:glowSprite(c[i%3]),add:1})}
   await sleep(ms*.62)}
-function lightning(a,b,c='#9ff4f0'){const pts=[];const n=9;for(let i=0;i<=n;i++){const k=i/n,j=i&&i<n?R(-24,24):0;pts.push([a.x+(b.x-a.x)*k+j,a.y+(b.y-a.y)*k+j*.6])}add({max:.3,draw(k,g){g.globalCompositeOperation='lighter';g.globalAlpha=(1-k)*(Math.random()*.4+.6);g.lineJoin='round';for(const[w,col]of[[13,'#1f7fb0'],[6,c],[2,'#fff']]){g.strokeStyle=col;g.lineWidth=w;g.beginPath();pts.forEach((p,i)=>i?g.lineTo(p[0],p[1]):g.moveTo(p[0],p[1]));g.stroke()}}})}
+const lightning=(a,b,c='#7fe0ff')=>bolt(a,b,c);
 function beam(x,y,c='#ffe9a0',w=90){add({max:.8,draw(k,g){g.globalCompositeOperation='lighter';g.globalAlpha=Math.sin(Math.min(1,k*1.15)*3.14)*.8;const q=g.createLinearGradient(x-w,0,x+w,0);q.addColorStop(0,c+'00');q.addColorStop(.5,c);q.addColorStop(1,c+'00');g.fillStyle=q;g.beginPath();g.moveTo(x-w*.35,-10);g.lineTo(x+w*.35,-10);g.lineTo(x+w,y+30);g.lineTo(x-w,y+30);g.fill()}})}
 function motes(x,y,el,n=20){if(calm)n=5;const c=EL[el];for(let i=0;i<n;i++)add({t:-R(0,.35),x:x+R(-46,46),y:y+R(0,50),vx:R(-10,10),vy:R(-150,-50),drag:.6,max:R(.5,1),size:R(8,22),sp:glowSprite(c[i%3]),add:1})}
 function shards(x0,x1,y,el='frost',n=30){if(calm)n=8;for(let i=0;i<n;i++){const x=R(x0,x1),v=R(1000,1400);add({t:-R(0,.4),x:x+y*.25,y:-30,vx:-v*.25,vy:v,max:(y+30)/v+.02,size:R(16,32),sh:'shard',c:EL[el][i%3],rot:.24})}}
@@ -94,5 +96,6 @@ const sfx={coin(){[1568,2093,2637].forEach((f,i)=>tone(f,f*.98,180,.08,'triangle
   ice(){[2100,2700,3400].forEach((f,i)=>tone(f,f*.7,260,.07,'triangle',i*.04));noise(6000,3000,240,.18,'highpass')},bolt(){tone(1300,180,260,.16,'sawtooth');noise(3000,900,200,.2)},zap(){tone(1900,300,150,.13,'square');noise(5000,2000,130,.25)},
   heal(){[523,659,784,1047].forEach((f,i)=>tone(f,f,520,.12,'sine',i*.07))},buff(){[330,440,660].forEach((f,i)=>tone(f,f*1.02,300,.13,'triangle',i*.06))},roar(){tone(120,48,950,.4,'sawtooth');tone(88,40,1050,.35,'square');noise(500,120,1000,.8,'lowpass',2,0,.12)},
   horn(){[147,220].forEach(f=>{tone(f,f*1.01,900,.22,'sawtooth')})},die(){noise(900,120,420,.4,'lowpass');tone(200,50,360,.2,'triangle')},turn(){tone(392,392,380,.14,'triangle');tone(587,587,520,.14,'triangle',.12)},win(){[392,523,659,784].forEach((f,i)=>{tone(f,f,900,.16,'triangle',i*.14);tone(f/2,f/2,900,.12,'sine',i*.14)})},lose(){[330,294,247,196].forEach((f,i)=>tone(f,f*.98,900,.18,'triangle',i*.24))},click(){tone(620,420,60,.12,'triangle')},
+  crackle(){for(let i=0;i<9;i++)noise(R(1200,4200),R(500,1500),R(14,38),R(.1,.3),'bandpass',2,.06+i*R(.05,.1),.002)},shatter(){noise(7500,2600,260,.4,'highpass');for(let i=0;i<7;i++)tone(R(2400,5200),R(1800,3600),R(70,190),.06,'triangle',i*R(.012,.035));tone(210,70,130,.3)},buzz(){for(let i=0;i<4;i++)noise(R(2500,5200),R(1500,3000),45,.16,'bandpass',3,.05+i*.085,.003);tone(118,96,420,.09,'sawtooth',.03)},
   thunder(){noise(3500,300,160,.6,'bandpass',.5);noise(260,60,900,.7,'lowpass',1,.05);tone(90,34,700,.4,'sawtooth',.04)},wave(){noise(250,1300,360,.5,'lowpass',.7,0,.2);noise(2600,500,420,.4,'bandpass',.5,.25)},scream(){tone(900,1500,380,.12,'sawtooth');tone(1350,760,460,.1,'sawtooth',.05);noise(1800,3200,420,.25,'bandpass',4)},soul(){tone(220,440,420,.16,'sine');tone(233,452,460,.12,'triangle',.03);noise(500,1800,380,.2,'bandpass',3)},stone(){noise(700,180,320,.6,'lowpass',2);tone(180,70,260,.35,'square')},
   fuse(){[196,262,330,392,523].forEach((f,i)=>tone(f,f*1.5,420,.12,'triangle',i*.12));noise(300,3200,760,.3,'bandpass',1,0,.5)},forge(){tone(110,40,900,.7);noise(4000,400,500,.5,'highpass');[523,659,784,1047,1319].forEach((f,i)=>tone(f,f,1100,.12,'triangle',.05+i*.05))},star(){tone(1319,1319,420,.14,'triangle');tone(2637,2637,260,.05,'sine')}};
