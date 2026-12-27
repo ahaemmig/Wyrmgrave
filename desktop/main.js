@@ -1,10 +1,11 @@
 /* The desktop app. The campaign works without any server. "Play against others"
    starts the duel server inside this app and looks for other games in the network. */
-const { app, BrowserWindow, protocol, ipcMain, Menu, shell } = require('electron');
+const { app, BrowserWindow, protocol, ipcMain, Menu, net, shell } = require('electron');
 const fs = require('fs/promises');
 const path = require('path');
 const server = require('../server.js');
 const lan = require('../server/lan.js');
+const { VERSION, isVersion, isNewer } = require('../public/js/version.js');
 
 const ROOT = path.join(__dirname, '..', 'public');
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.webp': 'image/webp', '.woff2': 'font/woff2', '.mp3': 'audio/mpeg', '.txt': 'text/plain; charset=utf-8' };
@@ -60,6 +61,22 @@ handle('check', async text => {
     return j.game === 'wyrmgrave' ? { url } : { error: 'There is no Wyrmgrave server at this address.' };
   } catch { return { error: 'No answer from this address. Check that both computers are in the same network and that the firewall allows Wyrmgrave.' }; }
 });
+/* Is there a newer release? This is the only request the app sends to the internet. It is made here and
+   not by the page, whose policy stays closed, and only the checked version number reaches the page.
+   Without internet, or with any odd answer, there is simply no message. */
+const RELEASE = 'https://api.github.com/repos/ahaemmig/Wyrmgrave/releases/latest';
+const FILE = process.platform === 'darwin' ? 'Wyrmgrave-Mac.dmg' : 'Wyrmgrave-Setup.exe';
+async function newest() {
+  try {
+    const r = await net.fetch(RELEASE, { credentials: 'omit', headers: { Accept: 'application/vnd.github+json', 'User-Agent': 'Wyrmgrave' }, signal: AbortSignal.timeout(10000) });
+    if (!r.ok) return null;
+    const j = await r.json(), v = String(j.tag_name).replace(/^v/, '');
+    return isVersion(v) && isNewer(v, VERSION) && j.assets.some(a => a.name === FILE) ? v : null;
+  } catch { return null; }
+}
+let news = null;
+handle('update', () => (news ??= newest()));      // asked once per start
+handle('download', () => shell.openExternal(`https://github.com/ahaemmig/Wyrmgrave/releases/latest/download/${FILE}`));
 handle('quit', () => app.quit());
 
 /* a Mac needs its menu for quitting, copying and pasting; elsewhere there is none */
@@ -77,5 +94,5 @@ function open() {
 }
 if (first) app.whenReady().then(() => { Menu.setApplicationMenu(MENU); protocol.handle('game', answer); open(); });
 app.on('window-all-closed', () => app.quit());
-/* tell the other player before the server goes away */
-app.on('will-quit', e => { if (own) { e.preventDefault(); stop().catch(() => {}).then(() => app.quit()); } });
+/* tell the other player before the server goes away; quitting again only works once this event is over */
+app.on('will-quit', e => { if (own) { e.preventDefault(); stop().catch(() => {}).then(() => setImmediate(() => app.quit())); } });

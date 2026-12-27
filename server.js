@@ -5,6 +5,7 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 const { HERO, DUEL, deckTier, deckOf } = require('./public/js/rules.js');
+const { VERSION, isVersion, versionName } = require('./public/js/version.js');
 const { Duel } = require('./server/duels.js');
 const lan = require('./server/lan.js');
 
@@ -17,7 +18,7 @@ const MAXPLAYERS = 500;      // most open connections in all
 const SEATS_PER_IP = 8;      // most connections from one computer, so one cannot fill the server
 const ROOMS_PER_IP = 5;      // most open games from one computer
 
-const players = new Map();   // token -> { token, name, res, room, ip }
+const players = new Map();   // token -> { token, name, v, res, room, ip }; v: version of the player's game, '' before 2.1.0
 const rooms = new Map();     // code  -> { code, rule, seats: [{ player, hero, deck }], duel, again, ip }
 
 const send = (p, m) => { if (p?.res && !p.res.writableEnded) p.res.write(JSON.stringify(m) + '\n'); };
@@ -25,7 +26,7 @@ const clean = s => String(s ?? '').replace(/[\u0000-\u001f<>&"'`]/g, '').trim().
 const addresses = () => Object.values(os.networkInterfaces()).flat().filter(a => a && a.family === 'IPv4' && !a.internal).map(a => `http://${a.address}:${PORT}`);
 
 /* ---------- lobby ---------- */
-const list = () => [...rooms.values()].filter(r => r.seats.length === 1 && !r.closed).map(r => ({ code: r.code, rule: r.rule, own: r.rule > 1, name: r.seats[0].player.name, hero: r.seats[0].hero }));
+const list = () => [...rooms.values()].filter(r => r.seats.length === 1 && !r.closed).map(r => ({ code: r.code, rule: r.rule, own: r.rule > 1, v: r.seats[0].player.v, name: r.seats[0].player.name, hero: r.seats[0].hero }));
 const lobby = p => send(p, { type: 'lobby', rooms: list(), urls: addresses() });
 const lobbyAll = () => { for (const p of players.values()) if (!p.room?.duel) lobby(p); };
 function code() { let c; do c = Array.from({ length: 4 }, () => 'ABCDEFGHJKLMNPQRSTUVWXYZ'[Math.random() * 24 | 0]).join(''); while (rooms.has(c)); return c; }
@@ -49,7 +50,7 @@ function leave(p, why) {
 }
 function start(r) {
   r.duel?.stop(); r.again = [false, false];
-  r.duel = new Duel(r.seats.map(s => ({ hero: s.hero, deck: [...s.deck], name: s.player.name })), (i, m) => send(r.seats[i].player, m));
+  r.duel = new Duel(r.seats.map(s => ({ hero: s.hero, deck: [...s.deck], name: s.player.name, v: s.player.v })), (i, m) => send(r.seats[i].player, m));
 }
 
 const ACTIONS = {
@@ -66,6 +67,12 @@ const ACTIONS = {
     const r = rooms.get(String(m.code || '').toUpperCase());
     if (!r || r.closed || r.seats.length !== 1 || r.seats[0].player === p) return send(p, { type: 'error', text: 'This game is no longer open.' });
     const s = seat(p, m, r.rule); if (s.error) return send(p, { type: 'error', text: s.error });
+    /* different versions: say so once, joining again goes ahead. Newer apps ask before they join and send any */
+    const v = r.seats[0].player.v;
+    if (v !== p.v && !m.any && p.warned !== r.code) {
+      p.warned = r.code;
+      return send(p, { type: 'error', text: `This game runs ${versionName(v)} of Wyrmgrave and you have ${versionName(p.v)}. The duel may go wrong. Both players should install the newest version from github.com/ahaemmig/Wyrmgrave. To play anyway, join again.` });
+    }
     if (p.room) leave(p);
     r.seats.push(s); p.room = r; start(r); lobbyAll();
   },
@@ -117,9 +124,9 @@ function stream(req, res, m) {
   }
   clearTimeout(p.bye);
   if (p.res && p.res !== res) p.res.end();
-  p.name = clean(m.name); p.res = res;
+  p.name = clean(m.name); p.v = isVersion(m.v) ? m.v : ''; p.res = res;
   res.writeHead(200, { 'Content-Type': 'application/x-ndjson; charset=utf-8', 'Cache-Control': 'no-store', 'X-Accel-Buffering': 'no' });
-  send(p, { type: 'hello', name: p.name });
+  send(p, { type: 'hello', name: p.name, v: VERSION });
   const r = p.room;
   if (r?.duel) r.duel.back(r.seats.findIndex(s => s.player === p));
   else if (r) send(p, { type: 'waiting', code: r.code, urls: addresses() });

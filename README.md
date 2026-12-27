@@ -61,13 +61,20 @@ To try a duel alone, open http://localhost:3000 in two browser tabs.
 
 ## Build the installers
 
-GitHub builds them for Windows and Mac after every change to the game and puts them on the [releases page](https://github.com/ahaemmig/Wyrmgrave/releases). Raise `version` in `package.json` to start a new release. To build it yourself on Windows: `npm install`, then `npm run installer`. The result is `dist/Wyrmgrave-Setup.exe`. On a Mac, use `npm run installer:mac`, which makes `dist/Wyrmgrave-Mac.dmg`.
+GitHub builds them for Windows and Mac after every change to the game and puts them on the [releases page](https://github.com/ahaemmig/Wyrmgrave/releases). To build it yourself on Windows: `npm install`, then `npm run installer`. The result is `dist/Wyrmgrave-Setup.exe`. On a Mac, use `npm run installer:mac`, which makes `dist/Wyrmgrave-Mac.dmg`.
+
+## Release a new version
+
+Every change to the game needs its own version number, otherwise GitHub does not build it. In the project folder, run `npm version patch --no-git-tag-version` for a small change (2.1.0 becomes 2.1.1) or `npm version minor --no-git-tag-version` for new cards or rules (2.1.0 becomes 2.2.0), and commit the result.
+
+The title screen shows the version. When the desktop app starts, it asks GitHub for the newest release and offers the download if there is one. Without internet the game simply starts. Versions before 2.1.0 do not have this message.
 
 ## Good to know
 
 - When a deck is empty, the cards that were used are shuffled back in. Nobody runs out of cards.
 - A campaign that was started before version 2 goes on in Act II, and the cards of the foes you have beaten are added to your collection.
 - A turn lasts 100 seconds. A player who loses the connection has 60 seconds to come back. Change this with the variables `TURN_SECONDS` and `AWAY_SECONDS`.
+- Both players of a duel should have the same version. The game says so when they do not, and lets them play anyway.
 - The rules of a duel run on the server. A browser never receives the other player's hand.
 - The campaign is saved where you play it. The app and each browser address keep their own progress.
 - There are no accounts and no passwords. Anyone who can open the address can play.
@@ -94,6 +101,7 @@ GitHub builds them for Windows and Mac after every change to the game and puts t
 | `server/duels.js` | One running duel |
 | `server/lan.js` | Finds games in the same network |
 | `desktop/` | The desktop app |
+| `public/js/version.js` | The version number, written by `npm version` |
 
 To change a card, edit its line at the top of `public/js/rules.js`: `c` is the cost, `a` the attack, `d` the defense. For a new card, add a line there and a 3:4 picture named `<id>.webp` in `public/art/`.
 

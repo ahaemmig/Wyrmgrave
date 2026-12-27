@@ -68,6 +68,10 @@ const closeDlg=()=>$('#ov').classList.remove('on');
 function goTitle(){show('title');$('#bgo').textContent=S.hero?'Continue campaign':'Begin campaign';$('#bnew').hidden=!S.hero}
 function goHeroes(){show('heroes');$('#hs').innerHTML=Object.entries(HERO).filter(([k,h])=>!h.set||LIVE[h.set]).map(([k,h])=>`<button class="hpick" data-h="${k}"><i style="background-image:url(art/${h.art}.webp)"></i><div><h3>${h.n}</h3><p>${h.about}</p><small>${h.t}. Power, ${h.pow.n}: ${h.pow.txt}</small></div></button>`).join('')}
 $('#hs').onclick=e=>{const b=e.target.closest('[data-h]');if(!b)return;sfx.horn();const k=b.dataset.h;S={v:2,hero:k,node:0,deck:deckOf(HERO[k].deck),spare:[],relics:[],fresh:[],scene:'act1',snd:S.snd,done:false,battle:null,loot:null};save();goMap()};
+$('#ver').textContent=`Version ${VERSION}`;
+/* the desktop app looks for a newer release; the browser version is always the newest one */
+window.desktop?.update?.().then(v=>{if(!v)return;$('#newst').textContent=`Version ${v} is out. You have ${VERSION}.`;$('#news').hidden=false}).catch(()=>{});
+$('#newsget').onclick=()=>{sfx.click();window.desktop.download()};$('#newsno').onclick=()=>{sfx.click();$('#news').hidden=true};
 $('#hback').onclick=goTitle;$('#mhome').innerHTML=IC.home;$('#bmenu').innerHTML=IC.menu;$('#mhome').onclick=goTitle;
 $('#bgo').onclick=()=>{sfx.click();if(!S.hero)goHeroes();else if(S.battle)resume();else goMap()};
 $('#bnew').onclick=()=>{dialog('<h2>Start over?</h2><p>Your current campaign, deck and relics will be replaced.</p><div class="rowb"><button class="btn" id="y">Start new campaign</button><button class="btn alt" id="n">Keep playing</button></div>');$('#y').onclick=()=>{closeDlg();goHeroes()};$('#n').onclick=closeDlg};

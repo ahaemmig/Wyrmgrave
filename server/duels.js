@@ -57,7 +57,7 @@ const EVENT = {
 };
 
 class Duel {
-  /* players: [{ hero, deck, name }, …]; send(i, message) delivers to player i */
+  /* players: [{ hero, deck, name, v }, …], v is the version of the player's game; send(i, message) delivers to player i */
   constructor(players, send) {
     const swap = Math.random() < 0.5;                 // who goes first is random
     this.seat = swap ? [1, 0] : [0, 1];               // seat[player] = side in the engine
@@ -101,7 +101,7 @@ class Duel {
 
   info(i) {
     const me = this.seat[i], other = this.players[1 - i];
-    return { phase: this.g.over ? 'over' : this.kept.every(Boolean) ? 'play' : 'hand', kept: this.kept[me], foe: other.name, first: me === 0, ms: this.left() };
+    return { phase: this.g.over ? 'over' : this.kept.every(Boolean) ? 'play' : 'hand', kept: this.kept[me], foe: other.name, foeV: other.v, first: me === 0, ms: this.left() };
   }
   left() { return Math.max(0, (this.deadline || 0) - Date.now()); }
   sync(i) { this.send(i, { type: 'state', view: view(this.g, this.seat[i]), ...this.info(i) }); }
