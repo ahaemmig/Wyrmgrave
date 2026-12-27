@@ -82,6 +82,7 @@ GitHub builds them for Windows and Mac after every change to the game and puts t
 | `public/js/wild.js` | Water, nature, shadow and souls |
 | `public/js/marks.js` | Cracks, burns and frost on the cards that are hit, and splashes from card to card |
 | `public/js/legends.js`, `public/js/legends2.js` | The own attack of every legendary card |
+| `public/js/spells.js` | Spells whose painting comes alive over the table |
 | `public/js/build.js` | Deck builder |
 | `public/js/coach.js` | Test battles and card suggestions |
 | `public/js/music.js` | Which music plays when, and the volume menu |
