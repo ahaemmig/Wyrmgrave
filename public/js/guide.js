@@ -76,7 +76,7 @@ const Guide=(()=>{
       if(T.face>=14&&guards<3)say(3+T.face/12,`Creatures struck you for ${T.face} damage. Your deck has ${guards?guards>1?guards+' Guards':'one Guard':'no Guard'} to stand in their way.`);
       if(dear>1)say(2+dear,`You fell with ${dear} cards in hand that cost more than your ${p.cap} mana. Cheaper cards would have come in time.`);
       if(cre<n*.45)say(4,`Only ${cre} of your ${n} cards are creatures. More of them would hold the line.`);
-      if(S.fresh?.length>2)say(3.6,`${S.fresh.length} new cards wait in your collection, and none of them has been in a battle yet.`);
+      if(S.fresh?.length>2)say(3.6,`${S.fresh.length} new cards wait in your collection, and you have not looked at them yet.`);
       const r=[...new Set(D)].find(i=>rankOf(i)===1&&D.filter(x=>x===i).length>1&&n>MIN);if(r&&f.fuses)say(3.2,`${f.n} fuses creatures. You can do the same: you own two copies of ${C[r].n}.`);
       if(T.burn>=14)say(3+T.burn/14,`Powers and spells dealt ${T.burn} damage to you. Time was on the side of ${f.n}: attack sooner.`);
       if(g.turn<=6)say(3,`It was over in ${g.turn} turns. Creatures that cost 1 or 2 mana buy you time.`);
