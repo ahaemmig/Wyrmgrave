@@ -121,7 +121,6 @@ h1,h2,h3,p{margin:0}h1,h2,h3{font-family:var(--disp);font-weight:600;line-height
 
 .link{color:var(--gold);text-decoration:underline;text-underline-offset:3px;padding:6px 0}.chk{display:flex;gap:10px;align-items:center;cursor:pointer;min-height:44px}.chk input{width:22px;height:22px;accent-color:#b3262e}
 /* dialogs */
-.how{display:grid;gap:12px;text-align:left;width:100%}.how>div{display:grid;grid-template-columns:44px 1fr;gap:14px;align-items:center;line-height:1.35}.how svg{width:40px;height:40px;color:var(--gold)}.how .k{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:4px 22px;font-size:16px}.how .k b{color:var(--gold)}
 #load{position:fixed;inset:0;z-index:99;background:var(--soot);display:grid;place-content:center;justify-items:center;gap:18px;transition:opacity .4s}#load b{font:700 72px/1 var(--disp)}#load i{display:block;width:240px;height:8px;border-radius:4px;background:#3a251e;overflow:hidden}#load i::after{content:"";display:block;height:100%;width:var(--p,4%);background:var(--brass)}
 @media(max-width:560px){.bar .side{padding:0 8px;gap:6px}.corner{right:8px;top:8px}#battle .corner .ico{width:40px;height:40px}.fan i:nth-child(n+6){display:none}}
 @media(max-width:900px) and (max-height:520px) and (min-width:600px){#end{min-height:36px;padding:3px 14px 4px;font-size:16px}#stage{grid-template-rows:auto minmax(0,1fr) 34px minmax(0,1fr) auto auto}.pickrow button .card,.pickrow.four button .card,.pickrow.five button .card{--w:128px}}

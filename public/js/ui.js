@@ -101,7 +101,7 @@ $('#bchron').onclick=$('#mbook').onclick=()=>{sfx.click();Chronicle.open()};
 $('#bgo').onclick=()=>{sfx.click();if(!S.hero)goHeroes();else if(S.battle)resume();else goMap()};
 $('#bnew').onclick=()=>{sfx.click();dialog('<h2>Start over?</h2><p>Your current campaign, deck and relics will be replaced.</p><div class="rowb"><button class="btn" id="n" data-esc>Keep playing</button><button class="btn alt bad" id="y">Start over</button></div>','slim');$('#y').onclick=()=>{closeDlg();goHeroes()};$('#n').onclick=closeDlg};
 $('#bhow').onclick=()=>howTo();
-function howTo(){dialog(`<h2>How to play</h2><div class="how"><div>${IC.gem}<p>Each turn you gain a mana crystal, up to ten, and draw a card. The number in a card’s top left corner is its cost.</p></div><div>${IC.sword}<p>Drag a card onto the board, or tap it and tap the board. Creatures wait one turn, then drag them onto an enemy to attack. Left number: attack. Right number: defense.</p></div><div>${IC.heart}<p>Bring the enemy hero to zero health. Every foe you beat for the first time gives you new cards. Bosses also give you a relic, and at the end of Act I and Act II your hero’s power grows. When your deck is empty, the cards you used are shuffled back in.</p></div><div>${IC.fuse}<p>Fuse copies of a card in your deck: two make a stronger ★★ card, three make a ★★★ card with an extra trait. In battle, drag a creature onto its twin to fuse them on the spot.</p></div><div>${IC.shield}<div class="k">${Object.keys(KW).filter(kwLive).map(k=>`<span><b>${KW[k][0]}</b> ${KW[k][1]}</span>`).join('')}</div></div></div><button class="btn" id="n">Got it</button>`);$('#n').onclick=closeDlg}
+function howTo(page,back){Guide.book(typeof page==='string'||page>0?page:0,back)}
 
 /* ---------- MAP ---------- */
 let pickN=0,actN=0;
@@ -471,7 +471,7 @@ function leave(){if(G)G.over='left';runId++;busy=false;sel=null;S.battle=null;sa
 $('#bmenu').onclick=()=>pause();
 function pause(){if(!G||G.over)return;sfx.click();if(duel)return duelMenu();
   const d=dialog(`<h2>Paused</h2>${logList()}<div class="rowb stack"><button class="btn" id="n" data-esc>Keep fighting</button><button class="btn alt" id="h">How to play</button><button class="btn alt" id="s">Settings</button><button class="btn alt bad" id="y">Give up</button></div>${KEYS}`,'slim');
-  $('#n').onclick=closeDlg;$('#h').onclick=howTo;$('#s').onclick=()=>{closeDlg();Settings.open(pause)};$('#y').onclick=()=>{closeDlg();leave()};return d}
+  $('#n').onclick=closeDlg;$('#h').onclick=()=>howTo(0,pause);$('#s').onclick=()=>{closeDlg();Settings.open(pause)};$('#y').onclick=()=>{closeDlg();leave()};return d}
 async function finish(){const i=G.foe,f=FOES[i],won=G.over==='win';setTimeout(()=>{if(!MUS.want)music(won?'road':'title')},won?1800:2600);runId++;const id=runId;busy=true;S.battle=null;tell(won?'won':'lost',i);
   /* what was won is saved before anything is shown */
   if(won){if(i===S.node&&!S.done){S.node++;const own=[...S.deck,...S.spare];S.loot={foe:i,gifts:giftOf(i,own),cards:spoils(i,[...own,...giftOf(i,own)],S.hero),relics:f.boss?shuffle(Object.keys(RELIC).filter(r=>!S.relics.includes(r))).slice(0,3):[]};S.scene={9:'act2',19:'act3',27:'end'}[i]||null;if(i===FOES.length-1)S.done=true}else if(i<S.node||S.done)S.loot={foe:i,again:1,cards:spoils(i,[...S.deck,...S.spare],S.hero).slice(0,2),relics:[]}}
