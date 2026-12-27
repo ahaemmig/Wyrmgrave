@@ -78,7 +78,7 @@ $('#hback').onclick=goTitle;$('#mhome').innerHTML=IC.home;$('#bmenu').innerHTML=
 $('#bgo').onclick=()=>{sfx.click();if(!S.hero)goHeroes();else if(S.battle)resume();else goMap()};
 $('#bnew').onclick=()=>{dialog('<h2>Start over?</h2><p>Your current campaign, deck and relics will be replaced.</p><div class="rowb"><button class="btn" id="y">Start new campaign</button><button class="btn alt" id="n">Keep playing</button></div>');$('#y').onclick=()=>{closeDlg();goHeroes()};$('#n').onclick=closeDlg};
 $('#bhow').onclick=howTo;
-function howTo(page){Guide.book(typeof page==='string'||page>0?page:0)}
+function howTo(page,back){Guide.book(typeof page==='string'||page>0?page:0,back)}
 
 /* ---------- MAP ---------- */
 let pickN=0,actN=0;
