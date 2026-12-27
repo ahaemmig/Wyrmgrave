@@ -35,12 +35,12 @@ const dying=t=>{const f=!isH(t)&&findU(G,t);return f&&(f.x.h<=0||f.x.dead)};
 /* ---------- 2D: a card flies to its place and becomes the creature. The 3D board has its own way ---------- */
 {let from=null;const reveal=FX.reveal,arrive=FX.arrive;
 FX.reveal=async(s,c)=>{from=null;const e=s===0&&hc.get(c.u);if(!B3.on&&!calm&&C[c.id].f!=='spell'){if(e){const k=e.firstChild.getBoundingClientRect(),w=LAY.cw*(+getComputedStyle(e).scale||1);from={id:c.id,x:k.left+k.width/2,y:k.top+k.height/2,w}}else if(s)from={id:c.id,x:innerWidth/2,y:innerHeight/2,w:Math.min(250,innerWidth*.5)}}return reveal(s,c)};
-FX.arrive=async(s,x)=>{const a=from;from=null;if(B3.on||!a||a.id!==x.id)return arrive(s,x);syncRow(s);const e=toks.get(x.u);if(!e)return;const p=mid(e),f=document.createElement('div'),k=e.cloneNode(true),z=1.6*p.w/a.w,ms=260+Math.min(8,C[x.id].c)*22;e.style.visibility='hidden';
+FX.arrive=async(s,x)=>{const a=from;from=null;if(B3.on||!a||a.id!==x.id)return arrive(s,x);syncRow(s);const e=toks.get(x.u);if(!e)return;const p=mid(e),f=document.createElement('div'),k=e.cloneNode(true),z=1.6*p.w/a.w,ms=220+Math.min(8,C[x.id].c)*18,slime=C[x.id].f==='slime';e.style.visibility='hidden';
   f.className='flyer';f.innerHTML=cardHTML(x.id,0,1);f.firstChild.style.setProperty('--w',a.w+'px');k.removeAttribute('data-t');k.style.cssText=`--tw:${p.w}px;scale:${a.w/p.w}`;f.append(k);f.style.cssText=`left:${a.x}px;top:${a.y}px`;$('#battle').append(f);sfx.whoosh();
-  const dx=p.x-a.x,dy=p.y-p.h*.46-a.y,lean=Math.max(-14,Math.min(14,-dx*.03));
-  f.animate([{transform:'none'},{transform:`translate(${dx*.45}px,${dy*.62-46}px) rotate(${lean}deg) scale(${(1+z)/2})`,offset:.55,easing:'ease-in'},{transform:`translate(${dx}px,${dy}px) rotate(-5deg) scale(${z})`}],{duration:ms,easing:'ease-out',fill:'forwards'});
+  const dx=p.x-a.x,dy=p.y-p.h*.3-a.y,lean=Math.max(-14,Math.min(14,-dx*.03));
+  f.animate([{transform:'none'},{transform:`translate(${dx*.45}px,${dy*.62-46}px) rotate(${lean}deg) scale(${(1+z)/2})`,offset:.55,easing:'ease-in'},{transform:`translate(${dx}px,${dy}px) scale(${z})`}],{duration:ms,easing:'ease-out',fill:'forwards'});
   f.firstChild.animate([{opacity:1},{opacity:1,offset:.5},{opacity:0,offset:.85},{opacity:0}],{duration:ms,fill:'forwards'});k.animate([{opacity:0},{opacity:0,offset:.4},{opacity:1,offset:.75},{opacity:1}],{duration:ms,fill:'forwards'});
-  await sleep(ms-20);const land=arrive(s,x);e.style.visibility='';setTimeout(()=>f.remove(),40);return land}}
+  await sleep(ms-20);const land=arrive(s,x);/* the flyer stands in for the token until its fall begins */setTimeout(()=>{e.style.visibility='';f.remove()},slime?30:190);return land}}
 
 /* ---------- a card you drag tilts against the way it is moved ---------- */
 let tiltOn=false;
