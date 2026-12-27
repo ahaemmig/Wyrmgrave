@@ -9,8 +9,8 @@ const Tip=(()=>{
   const find=t=>{if(!t?.closest)return null;const a=t.closest('[data-tip]'),c=cardAt(t);return c&&(!a||a.contains(c))?c:a};
   const ofFocus=t=>find(t)||(t.querySelectorAll('.card[data-card]').length===1?cardAt(t.querySelector('.card[data-card]')):null);
   const keyOf=e=>e?e.dataset.tip!=null?'t'+e.dataset.tip:'c'+e.dataset.card:'';
-  /* a small card cannot show all it says, so its rules are repeated here in full */
-  const help=e=>{const id=e.dataset.card,c=C[id],T=cardText(id).slice(c.k?.length?1:0),small=e.classList.contains('sm')||e.offsetWidth<190;return(small?`<b>${c.n}</b>${T.map(t=>`<p>${mark(t)}</p>`).join('')||(c.q?`<p><i>${c.q}</i></p>`:'')}`:'')+kwHTML(id)};
+  /* where a small card had to cut its rules or print them tiny, they are repeated here in full */
+  const help=e=>{const id=e.dataset.card,c=C[id],T=cardText(id).slice(c.k?.length?1:0),small=e.classList.contains('sm')?[...e.querySelectorAll('.tx p')].some(p=>p.scrollHeight>p.clientHeight+2):e.offsetWidth<190;return(small?`<b>${c.n}</b>${T.map(t=>`<p>${mark(t)}</p>`).join('')||(c.q?`<p><i>${c.q}</i></p>`:'')}`:'')+kwHTML(id)};
   function fill(){key=keyOf(el);box.replaceChildren();const card=key[0]==='c';box.classList.toggle('card-help',card);if(card){box.innerHTML=help(el);return}
     const t=key.slice(1),i=t.indexOf('\n');if(i>0){const b=document.createElement('b');b.textContent=t.slice(0,i);box.append(b)}const p=document.createElement('p');p.textContent=t.slice(i+1);if(p.textContent)box.append(p)}
   /* beside the thing, never on it, never off the screen; help for a card stays off its neighbours if it can */
