@@ -1,7 +1,7 @@
 /* ---------- SETTINGS: everything takes effect at once. Volume is kept in wyrmgrave-sound, the rest in wyrmgrave-settings (read in fx.js) ---------- */
 const Settings=(()=>{
   /* the 3D board is a guest: without it everything else must still work */
-  const b3=()=>typeof B3==='undefined'?{failed:1,set(){}}:B3;
+  const b3=()=>{try{return B3}catch{return{failed:1,set(){}}}};
   const get=k=>k==='calm'?calm:k==='board3d'?!!b3().want:k in VOL?VOL[k]:OWN[k]??true;
   function set(k,v){if(k in VOL)setVol(k,v);else{OWN[k]=!!v;try{localStorage.setItem('wyrmgrave-settings',JSON.stringify(OWN))}catch{}if(k==='calm')setCalm(v);if(k==='board3d')b3().set(!!v)}tell('setting',k,v)}
   /* the board is made after this file */

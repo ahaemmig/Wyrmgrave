@@ -24,3 +24,5 @@ document.addEventListener('visibilitychange',musicLevel);
 
 /* ---------- volume ---------- */
 function setVol(k,v){VOL[k]=v;keepVol();if(out)out.gain.setTargetAtTime(.5*VOL.fx,AC.currentTime,.03);if(k==='music'){if(v)wake();musicLevel()}}
+/* the sound panel became part of the settings; the chronicle still asks to close it */
+const closeVol=()=>{};
