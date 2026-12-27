@@ -5,9 +5,11 @@
    Phones and computers without WebGL keep the 2D board. */
 const B3=(()=>{
 const T=THREE,V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z),clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),mix=(a,b,k)=>a+(b-a)*k,ease=k=>1-(1-k)**3;
-const PITCH=56*Math.PI/180,FOV=30,TILT=.17,REST=.115,HERO=.98;
+const PITCH=56*Math.PI/180,FOV=30,TILT=.17,REST=.115,HERO=.88,HH=1.2;
 /* z of both rows and both heroes on the table */
 const ZR=[1.24,-1.2],ZH=[2.52,-2.58],SIDE=4.75,FAR=-3.42,NEAR=4.6;
+/* cards far from the camera stand up more, or they would look squashed; so they also lie higher */
+const tiltAt=z=>clamp(TILT+(.4-z)*.119,TILT,.42),restAt=z=>REST+(Math.sin(tiltAt(z))-Math.sin(TILT))*.58;
 const b={on:false,ready:false,want:true,ms:16,quality:2};
 let gl,scene,cam,rest,root,W=1,H=1,time=0,last=0,raf=0,wood,backT,glowT,hemi,key;
 const objs=new Map(),fires=[],pool=[],shards=[],ground=new Map(),flyers=[];
@@ -30,7 +32,7 @@ const starTex=n=>{const t=paint('s'+n,80*n,84,async g=>{const m=await svgImg(IC.
 const twinTex=()=>paint('twin',128,128,async g=>{const m=await svgImg(IC.fuse,'#fff6dc'),q=g.createRadialGradient(46,40,4,64,64,60);q.addColorStop(0,'#f0bd55');q.addColorStop(1,'#7d4d12');g.fillStyle=q;g.strokeStyle='#2a1408';g.lineWidth=8;g.beginPath();g.arc(64,64,56,0,7);g.fill();g.stroke();g.drawImage(m,24,24,80,80)});
 /* the picture of a creature, cut like on the 2D board. st: the inline style of its .pic */
 const PH=.1;
-function picTex(st,ratio,stone){return paint('p'+st+ratio+stone,320,Math.round(32*(ratio*10-1.85)),async(g,c)=>{const src=/url\("?([^")]+)/.exec(st.backgroundImage)?.[1],m=src&&await img(src);if(!m)return;const[px,py]=st.backgroundPosition.split(' ').map(parseFloat),z=parseFloat(st.backgroundSize)/100,w=c.width*z,h=w*m.naturalHeight/m.naturalWidth;
+function picTex(st,ratio,stone,tall){return paint('p'+st+ratio+stone+tall,320,Math.round(32*(ratio*10-1.85)),async(g,c)=>{const src=/url\("?([^")]+)/.exec(st.backgroundImage)?.[1],m=src&&await img(src);if(!m)return;const[px,py]=st.backgroundPosition.split(' ').map(parseFloat),z=parseFloat(st.backgroundSize)/100,w=c.width*z,h=w*m.naturalHeight/m.naturalWidth*tall;
   g.beginPath();g.roundRect(0,0,c.width,c.height,[154,154,28,28]);g.clip();g.fillStyle='#1a1113';g.fillRect(0,0,c.width,c.height);if(stone)g.filter='grayscale(1) contrast(1.2)';g.drawImage(m,(c.width-w)*px/100,(c.height-h)*py/100,w,h);g.filter='none';
   const q=g.createLinearGradient(0,0,0,60);q.addColorStop(0,'#000a');q.addColorStop(1,'#0000');g.fillStyle=q;g.fillRect(0,0,c.width,60)})}
 /* the frame, and the same shape filled and dark for the sides of the card */
@@ -50,12 +52,14 @@ const flat=(m,o={})=>new T.MeshBasicMaterial({map:m,transparent:true,depthWrite:
 const add3=(p,g,m,x=0,y=0,z=0)=>{const q=new T.Mesh(g,m);q.position.set(x,y,z);p.add(q);return q};
 
 /* ---------- one card on the table ---------- */
-function card(e,hero){const h=hero?1.1:1.22,o={e,hero,h,w:hero?HERO:1,dirty:true,hop:0,vh:0,rx:0,rz:0,wx:0,wz:0,lift:0,born:time,p:V(),pp:null,g:new T.Group(),c:new T.Group(),mats:[],kids:{}};
+function card(e,hero){const h=hero?HH:1.22,o={e,hero,h,w:hero?HERO:1,dirty:true,hop:0,vh:0,rx:0,rz:0,wx:0,wz:0,lift:0,born:time,p:V(),pp:null,g:new T.Group(),c:new T.Group(),mats:[],kids:{}};
   o.g.add(o.c);o.c.scale.setScalar(o.w);
   const std=(p)=>{const m=new T.MeshStandardMaterial(p);o.mats.push(m);return m};
   o.side=add3(o.c,geo('side'+h,()=>stack(1,h,0,.09,9,.35)),std({alphaTest:.5,vertexColors:true,roughness:.85,metalness:.15}));o.side.castShadow=o.side.receiveShadow=true;
   o.pic=add3(o.c,geo('pic'+h,()=>new T.PlaneGeometry(.84,h-.15)),std({alphaTest:.5,roughness:.8,metalness:0,envMapIntensity:.3,emissive:0xffffff,emissiveIntensity:.3}),0,-.003,PH);o.pic.receiveShadow=true;
-  o.frm=add3(o.c,geo('frm'+h,()=>stack(1,h,.108,.15,4,.55)),std({alphaTest:.5,vertexColors:true,roughness:.42,metalness:.45,emissive:0xffffff,emissiveIntensity:.13,bumpScale:2.2}));o.frm.receiveShadow=true;
+  o.frm=add3(o.c,geo('frm'+h,()=>stack(.985,h*.988,.108,.15,4,.55)),std({alphaTest:.8,vertexColors:true,roughness:.42,metalness:.45,emissive:0xffffff,emissiveIntensity:.13,bumpScale:2.2}));o.frm.receiveShadow=true;
+  /* the uppermost layer has soft edges, the ones below only give it thickness */
+  o.top=add3(o.c,geo('top'+h,()=>new T.PlaneGeometry(.99,h*.99)),std({alphaTest:.02,transparent:true,depthWrite:false,roughness:.42,metalness:.45,emissive:0xffffff,emissiveIntensity:.13,bumpScale:2.2}),0,0,.152);o.top.receiveShadow=true;o.top.renderOrder=1;
   o.glow=add3(o.c,geo('glow'+h,()=>new T.PlaneGeometry(1.55,h*1.32)),flat(glowTex(),{blending:T.AdditiveBlending,opacity:0}),0,0,.02);
   for(const m of[o.side,o.frm,o.pic])m.material.alphaToCoverage=true;
   const s=hero?.47:.43,bt=(k,x,y,z=.2)=>{const q=add3(o.c,geo('q'+s,()=>new T.PlaneGeometry(s,s)),flat(null),x,y,z);q.rotation.x=.3;q.renderOrder=4;return o.kids[k]=q};
@@ -65,8 +69,8 @@ function card(e,hero){const h=hero?1.1:1.22,o={e,hero,h,w:hero?HERO:1,dirty:true
 /* a small picture on the card that is only made when it is needed */
 function kid(o,k,on,f){let q=o.kids[k];if(!on){if(q)q.visible=false;return}if(!q){q=o.kids[k]=f();o.c.add(q)}q.visible=true;return q}
 function look(o){o.dirty=false;const e=o.e,L=e.classList,q=s=>e.querySelector(s),setMap=(m,t)=>{if(m.map!==t){const n=!m.map;m.map=t;if(n)m.needsUpdate=true}};
-  const st=q('.pic').style,fu=/url\("?([^")]+)/.exec(q('.frm').style.backgroundImage)?.[1];if(!fu)return;const F=frameTex(fu),P=picTex(Object.assign(Object.create({toString(){return st.backgroundImage+st.backgroundPosition+st.backgroundSize}}),{backgroundImage:st.backgroundImage,backgroundPosition:st.backgroundPosition,backgroundSize:st.backgroundSize}),o.h,L.contains('stone'));
-  setMap(o.side.material,F.side);setMap(o.frm.material,F.top);if(o.frm.material.bumpMap!==F.top){o.frm.material.bumpMap=o.frm.material.emissiveMap=F.top;o.frm.material.needsUpdate=true}setMap(o.pic.material,P);if(o.pic.material.emissiveMap!==P){o.pic.material.emissiveMap=P;o.pic.material.needsUpdate=true}
+  const st=q('.pic').style,fu=/url\("?([^")]+)/.exec(q('.frm').style.backgroundImage)?.[1];if(!fu)return;const F=frameTex(fu),P=picTex(Object.assign(Object.create({toString(){return st.backgroundImage+st.backgroundPosition+st.backgroundSize}}),{backgroundImage:st.backgroundImage,backgroundPosition:st.backgroundPosition,backgroundSize:st.backgroundSize}),o.h,L.contains('stone'),Math.round(o.h/(parseFloat(getComputedStyle(e).getPropertyValue('--hr'))||o.h)*25)/25);
+  setMap(o.side.material,F.side);for(const{material:m}of[o.frm,o.top]){setMap(m,F.top);if(m.bumpMap!==F.top){m.bumpMap=m.emissiveMap=F.top;m.needsUpdate=true}}setMap(o.pic.material,P);if(o.pic.material.emissiveMap!==P){o.pic.material.emissiveMap=P;o.pic.material.needsUpdate=true}
   const num=(k,s)=>{const x=q(s);setMap(o.kids[k].material,badge(k,x.textContent,x.className))};
   if(o.hero){num('hp','.hp b');o.kids.ar.visible=L.contains('arm');if(L.contains('arm'))num('ar','.ar b')}else{num('at','.at b');num('df','.df b');
     const kh=q('.kw').innerHTML,t=kh&&kwTex(kh);const K=kid(o,'kw',!!kh,()=>{const m=new T.Mesh(geo('one',()=>new T.PlaneGeometry(1,1)),flat(t));m.position.set(0,-.535,.19);m.rotation.x=.3;m.renderOrder=3;return m});if(K){setMap(K.material,t);const z=Math.min(.21,.5/t.n);K.scale.set(z*t.n,z,1)}
@@ -92,9 +96,9 @@ function frameCamera(){const s=Math.sin(PITCH),c=Math.cos(PITCH),t=Math.tan(FOV*
   b.target=V(0,0,tz);b.dist=d;b.base=V(0,s*d,tz+c*d);for(const q of[cam,rest]){q.aspect=W/H;q.fov=FOV;q.position.copy(b.base);q.lookAt(b.target);q.updateProjectionMatrix();q.updateMatrixWorld()}}
 /* puts the unseen elements where the 3D things appear */
 function place(){W=innerWidth;H=innerHeight;gl.setPixelRatio(Math.min(devicePixelRatio||1,[.8,1,1.5][b.quality]));gl.setSize(W,H,false);frameCamera();
-  const ry=TILT,size=(z,w,h)=>{const y=REST,dy=Math.sin(ry)*h/2,dz=Math.cos(ry)*h/2,l=px(-w/2,y,z),r=px(w/2,y,z),u=px(0,y+dy,z-dz),o=px(0,y-dy,z+dz);return{w:r.x-l.x,h:o.y-u.y,y:l.y}};
+  const size=(z,w,h)=>{const ry=tiltAt(z),y=restAt(z),dy=Math.sin(ry)*h/2,dz=Math.cos(ry)*h/2,l=px(-w/2,y,z),r=px(w/2,y,z),u=px(0,y+dy,z-dz),o=px(0,y-dy,z+dz);return{w:r.x-l.x,h:o.y-u.y,y:l.y}};
   b.tw=[];for(const s of[0,1]){const q=size(ZR[s],1,1.22),e=$('#row'+s),x=px(-SIDE+.3,REST,ZR[s]).x;e.style.cssText=`left:${x}px;width:${W-2*x}px;top:${q.y-q.h/2}px;height:${q.h}px;--tw:${q.w}px;--hr:${q.h/q.w}`;b.tw[s]=q.w;
-    const h=size(ZH[s],HERO,HERO*1.1),B=$('#bar'+s);B.style.cssText=`top:${h.y-h.h/2}px;height:${h.h}px;--hw:${h.w}px;--hr:${h.h/h.w};--fan:${px(-3.1,.5,ZH[1]).x}px`}
+    const h=size(ZH[s],HERO,HERO*HH),B=$('#bar'+s);B.style.cssText=`top:${h.y-h.h/2}px;height:${h.h}px;--hw:${h.w}px;--hr:${h.h/h.w};--fan:${px(-3.1,.5,ZH[1]).x}px`}
   LAY.tw=b.tw[0];const m=px(0,0,0);$('#mid').style.cssText=`top:${m.y-23}px;padding:0 ${Math.max(14,W-px(4.55,0,0).x)}px 0 ${px(-4.5,0,0).x}px`;
   const D=px(4.12,.1,2.02);$('#stage').style.setProperty('--dx',D.x+'px');$('#stage').style.setProperty('--dy',D.y+'px')}
 function unplace(){for(const s of['#row0','#row1','#bar0','#bar1','#mid'])$(s).style.cssText=''}
@@ -163,8 +167,8 @@ async function shatter(o){if(!o||calm)return;o.gone=true;const c=canvas(256,Math
 b.thump=(x,z,p,skip)=>{for(const o of objs.values()){if(o===skip||o.anim)continue;const d=Math.hypot(o.p.x-x,o.p.z-z),k=p*Math.exp(-d*.42);if(k<.05)continue;o.vh=Math.max(o.vh,k*1.5);o.wx+=(o.p.z-z)/(d+.4)*k*1.3;o.wz-=(o.p.x-x)/(d+.4)*k*1.3}};
 /* light cards are quick, heavy ones hang in the air and then drop hard */
 function fly(o,from,heavy,spin){return new Promise(done=>{const d=calm?180:mix(430,760,heavy);o.anim={t:0,d,from,heavy,spin,done};/* if nothing is drawn, for example after a switch to 2D, the game goes on all the same */const a=o.anim;setTimeout(()=>{if(o.anim===a){o.anim=null;done()}},d+1500)})}
-function flying(o,to,dt){const a=o.anim;a.t+=dt*1000;const k=Math.min(1,a.t/a.d),rise=clamp(k/.5,0,1),drop=clamp((k-.7)/.3,0,1),top=mix(1.7,2.9,a.heavy),u=ease(rise),x=mix(a.from.x,to.x,u),y=mix(a.from.y,to.y,u),h=mix(a.from.h,top,Math.sin(rise*1.571))*(1-drop**(2+a.heavy*1.6))+REST;
-  spot(x,y,h,o.g.position);o.p.copy(o.g.position);const face=PITCH-1.5708+.02,t=drop**1.5;o.c.rotation.set(-1.5708+mix(-face,TILT,t)-Math.sin(rise*3.14)*.22,0,0);o.c.rotateY(a.spin*6.283*ease(clamp(k/.66,0,1)));o.c.rotateZ(Math.sin(rise*3.14)*.16*Math.sign(to.x-x||1));o.c.scale.setScalar(o.w*mix(a.from.s||1.25,1,ease(clamp(k/.7,0,1))));
+function flying(o,to,dt){const a=o.anim;a.t+=dt*1000;const k=Math.min(1,a.t/a.d),rise=clamp(k/.5,0,1),drop=clamp((k-.7)/.3,0,1),top=mix(1.7,2.9,a.heavy),u=ease(rise),x=mix(a.from.x,to.x,u),y=mix(a.from.y,to.y,u),h=mix(a.from.h,top,Math.sin(rise*1.571))*(1-drop**(2+a.heavy*1.6))+restAt(spot(x,y,REST).z);
+  spot(x,y,h,o.g.position);o.p.copy(o.g.position);const face=PITCH-1.5708+.02,t=drop**1.5;o.c.rotation.set(-1.5708+mix(-face,tiltAt(o.p.z),t)-Math.sin(rise*3.14)*.22,0,0);o.c.rotateY(a.spin*6.283*ease(clamp(k/.66,0,1)));o.c.rotateZ(Math.sin(rise*3.14)*.16*Math.sign(to.x-x||1));o.c.scale.setScalar(o.w*mix(a.from.s||1.25,1,ease(clamp(k/.7,0,1))));
   if(k>=1){o.anim=null;o.lift=0;o.pp=null;o.wx=-1.6*a.heavy;o.vh=.5+a.heavy*.5;o.squash=1;a.done()}}
 
 /* ---------- every frame ---------- */
@@ -175,15 +179,15 @@ function follow(o,dt){const e=o.e,r=e.getBoundingClientRect();if(!r.width)return
     const L=e.classList,av=(sx+sy)/2,want=L.contains('picked')?.34:!o.hero&&hv===+e.dataset.t&&L.contains('can')&&!inp.drag?.12:0;o.lift=mix(o.lift,want,1-Math.exp(-dt*14));
     const up=clamp((av-1)*3.4,0,1.5)+o.lift;
     o.vh-=24*dt;o.hop+=o.vh*dt;if(o.hop<0){o.hop=0;o.vh=o.vh<-1.2?-o.vh*.28:0}
-    spot(x,y,REST+up,o.g.position);o.g.position.y+=o.hop;
+    spot(x,y,restAt(spot(x,y,REST).z)+up,o.g.position);o.g.position.y+=o.hop;
     /* it leans into the way it moves and swings back */
     const P=o.g.position,v=o.pp&&dt?[(P.x-o.pp.x)/dt,(P.z-o.pp.z)/dt]:[0,0];o.pp=(o.pp||V()).copy(P);const gx=calm?0:clamp(v[1]*.028,-.42,.42),gz=calm?0:clamp(-v[0]*.028,-.42,.42);
     for(let n=0;n<2;n++){const h=Math.min(dt,.05)/2;o.wx+=((gx-o.rx)*230-o.wx*17)*h;o.wz+=((gz-o.rz)*230-o.wz*17)*h;o.rx+=o.wx*h;o.rz+=o.wz*h}
-    o.p.copy(P);o.c.rotation.set(-1.5708+TILT+clamp(o.rx,-.6,.6),0,0);o.c.rotateY(clamp(-o.rz,-.6,.6));o.c.rotateZ(-rot);const q=o.w;if(o.squash){o.squash=Math.max(0,o.squash-dt*5.5)}const z=1+(o.squash||0)*.07;o.c.scale.set(q*z*(sx>1?1+(sx-1)*.55:sx),q*z*(sy>1?1+(sy-1)*.55:sy),q*(1-(o.squash||0)*.3));
-    o.g.visible=op>.02&&!o.gone;const fade=op*(o.veil||1);if(fade!==o.fade){o.fade=fade;for(const m of o.mats){const t=fade<.99;if(m.transparent!==t){m.transparent=t;m.needsUpdate=true}m.opacity=fade}for(const k of Object.values(o.kids))if(k.material&&k.material.map)k.material.opacity=op}
+    o.p.copy(P);o.c.rotation.set(-1.5708+tiltAt(P.z)+clamp(o.rx,-.6,.6),0,0);o.c.rotateY(clamp(-o.rz,-.6,.6));o.c.rotateZ(-rot);const q=o.w;if(o.squash){o.squash=Math.max(0,o.squash-dt*5.5)}const z=1+(o.squash||0)*.07;o.c.scale.set(q*z*(sx>1?1+(sx-1)*.55:sx),q*z*(sy>1?1+(sy-1)*.55:sy),q*(1-(o.squash||0)*.3));
+    o.g.visible=op>.02&&!o.gone;const fade=op*(o.veil||1);if(fade!==o.fade){o.fade=fade;for(const m of o.mats){const t=fade<.99||m===o.top.material;if(m.transparent!==t){m.transparent=t;m.needsUpdate=true}m.opacity=fade}for(const k of Object.values(o.kids))if(k.material&&k.material.map)k.material.opacity=op}
     o.br=br}
   if(o.anim)o.br=1.5;
-  const hot=clamp((o.br||1)-1,0,3),d=o.dim||1;o.pic.material.emissiveIntensity=.3*d+hot*.55;o.pic.material.color.setScalar(d*.8);o.frm.material.emissiveIntensity=.13+hot*.3;
+  const hot=clamp((o.br||1)-1,0,3),d=o.dim||1;o.pic.material.emissiveIntensity=.3*d+hot*.55;o.pic.material.color.setScalar(d*.8);o.frm.material.emissiveIntensity=o.top.material.emissiveIntensity=.13+hot*.3;
   const G=o.glow.material,ga=o.hue&&!o.anim?o.glowA*(.78+.14*Math.sin(time*3.2)):0;G.opacity=mix(G.opacity,ga*(o.fade??1),1-Math.exp(-dt*12));if(o.hue)G.color.set(o.hue);o.glow.visible=G.opacity>.01;
   if(o.kids.twin?.visible)o.kids.twin.scale.setScalar(1+.08*Math.sin(time*4.5));for(const k of['ice','ward']){const q=o.kids[k];if(q?.visible){if(q.userData.off)q.userData.t=time;q.userData.off=0;const u=ease(clamp((time-q.userData.t)/.3,0,1));k==='ice'?q.scale.set(1,1,Math.max(.01,u)):q.scale.set(.66*u+.001,.78*u+.001,.42*u+.001)}else if(q)q.userData.off=1}
   marks(o)}
