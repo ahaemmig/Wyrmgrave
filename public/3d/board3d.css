@@ -20,7 +20,9 @@
 .b3 #cnt0{position:fixed;left:var(--dx);top:var(--dy);translate:-50% -50%;font-size:19px;font-weight:800;text-shadow:0 0 5px #000,0 0 5px #000,0 1px 3px #000}
 .b3 #mid{left:0;right:0;height:46px}
 .b3 #hint{max-width:min(300px,24vw);translate:0 -26px;align-self:center}
-#b3t{font:800 17px/1 var(--text)}
+#b3t{font:800 17px/1 var(--text);display:none}
+.b3can #b3t{display:grid}
+.b3can:not(.b3) #bar1 .side.r::after{content:"";flex:none;width:52px}
 #b3s{position:absolute;left:10px;bottom:6px;z-index:60;font:500 14px/1 var(--text);color:#cbb994;opacity:.75;pointer-events:none;display:none}
 .b3 #b3s{display:block}
 .b3 .hcard.drag .card{box-shadow:0 34px 38px -8px #000d}

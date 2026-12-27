@@ -214,8 +214,9 @@ let slow=0;function loop(t){raf=requestAnimationFrame(loop);if(b.hold||document.
 
 /* ---------- hooks into the 2D game ---------- */
 const layout0=layout,syncRow0=syncRow,shake0=shake,flash0=flash,core0=core,num0=num,syncHand0=syncHand;
-const wide=()=>innerWidth>=900&&innerHeight>=520&&matchMedia('(pointer:fine)').matches;
-layout=()=>{const on=b.want&&b.ready&&wide(),A=$('#battle');if(!on){if(b.on){b.on=false;A.classList.remove('b3');unplace();cv.style.transform=''}return layout0()}b.on=true;A.classList.add('b3');const g=G;G=null;try{layout0()}finally{G=g}if(G&&A.classList.contains('on')&&heroEl(0)){place();render()}};
+/* phones and tablets keep the 2D board; a touchscreen computer has a mouse as well */
+const wide=()=>innerWidth>=900&&innerHeight>=520&&(matchMedia('(any-pointer:fine)').matches||!matchMedia('(pointer:coarse)').matches);
+layout=()=>{const can=b.ready&&wide(),on=b.want&&can,A=$('#battle');A.classList.toggle('b3can',can);if(!on){if(b.on){b.on=false;A.classList.remove('b3');unplace();cv.style.transform=''}return layout0()}b.on=true;A.classList.add('b3');const g=G;G=null;try{layout0()}finally{G=g}if(G&&A.classList.contains('on')&&heroEl(0)){place();render()}};
 syncRow=s=>{if(!b.on||!b.tw)return syncRow0(s);LAY.tw=b.tw[s];syncRow0(s);LAY.tw=b.tw[0]};
 /* a drawn card opens where the flying one from the deck arrives */
 syncHand=()=>{const had=b.on?new Set(hc.keys()):null;syncHand0();if(had&&!calm)for(const[u,e]of hc)if(!had.has(u)&&had.size+1>=hc.size){const r=e.getBoundingClientRect();e.animate([{transform:'perspective(900px) rotateY(88deg) scale(.8)'},{transform:'none'}],{duration:240,delay:b.drew?210:0,fill:'backwards',easing:'ease-out'});b.drew=0}};
