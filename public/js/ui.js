@@ -84,9 +84,12 @@ const place=()=>S.done?'The quest is done':`${HERO[S.hero].n}, ${FOES[Math.min(S
 function goTitle(){show('title');$('#bgo b').textContent=S.hero?'Continue campaign':'Begin campaign';$('#bgo small').textContent=S.hero?place():'';$('#bnew').hidden=!S.hero;$('#bchron .dot').hidden=!Chronicle.fresh();lead($('#bgo'))}
 /* first look at everyone, then set out */
 let heroK='knight';
+/* a new campaign opens with the film; coming back from the choice of hero does not show it again */
+let told=false;
+async function begin(){if(!told){told=true;await playFilm(true);if($('#app').dataset.v!=='title')return}goHeroes()}
 function goHeroes(){show('heroes');$('#hs').innerHTML=Object.entries(HERO).filter(([k,h])=>!h.set||LIVE[h.set]).map(([k,h])=>`<button class="hpick" data-h="${k}">${k==='knight'?'<em>Good first choice</em>':''}<i style="background-image:url(art/${h.art}.webp)"></i><h3>${h.n}</h3><small>${h.t}</small><p>${h.about}</p><div class="hpow"><i class="pw r1" style="${skillVars(k)}">${emblem(k)}</i><b>${h.pow.n}<span>${h.pow.c} mana</span></b><span>${h.pow.txt}</span></div></button>`).join('');pickHero(heroK);lead($('#hgo'))}
 function pickHero(k){heroK=k;$('#hs').querySelectorAll('.hpick').forEach(b=>b.setAttribute('aria-pressed',b.dataset.h===k));$('#hgo').textContent=`Set out as ${HERO[k].n}`}
-function setOut(){sfx.horn();S={v:2,hero:heroK,node:0,deck:deckOf(HERO[heroK].deck),spare:[],relics:[],fresh:[],scene:'act1',skill:null,snd:S.snd,done:false,battle:null,loot:null};heroAt=null;save();goMap()}
+function setOut(){told=false;sfx.horn();S={v:2,hero:heroK,node:0,deck:deckOf(HERO[heroK].deck),spare:[],relics:[],fresh:[],scene:'act1',skill:null,snd:S.snd,done:false,battle:null,loot:null};heroAt=null;save();goMap()}
 $('#hs').onclick=e=>{const b=e.target.closest('[data-h]');if(b&&b.dataset.h!==heroK){sfx.card();pickHero(b.dataset.h)}};
 $('#hs').ondblclick=e=>{if(e.target.closest('[data-h]'))setOut()};
 $('#hs').onkeydown=e=>{const d={ArrowRight:1,ArrowDown:1,ArrowLeft:-1,ArrowUp:-1}[e.key];if(!d)return;e.preventDefault();const L=[...$('#hs').children],b=L[(L.findIndex(x=>x.dataset.h===heroK)+d+L.length)%L.length];sfx.card();pickHero(b.dataset.h);b.focus();b.scrollIntoView({block:'nearest'})};
@@ -98,8 +101,8 @@ $('#newsget').onclick=()=>{sfx.click();window.desktop.download()};$('#newsno').o
 $('#hback').onclick=()=>{sfx.click();goTitle()};$('#mhome .ico').innerHTML=IC.home;$('#mdeck .ico').innerHTML=IC.hand;$('#mbook .ico').innerHTML=IC.book;$('#bmenu').innerHTML=IC.menu;$('#mhome').onclick=()=>{sfx.click();goTitle()};
 document.querySelectorAll('.gear').forEach(b=>{(b.querySelector('.ico')||b).innerHTML=IC.gear;b.onclick=()=>{sfx.click();Settings.open()}});$('#bset').onclick=()=>{sfx.click();Settings.open()};
 $('#bchron').onclick=$('#mbook').onclick=()=>{sfx.click();Chronicle.open()};
-$('#bgo').onclick=()=>{sfx.click();if(!S.hero)goHeroes();else if(S.battle)resume();else goMap()};
-$('#bnew').onclick=()=>{sfx.click();dialog('<h2>Start over?</h2><p>Your current campaign, deck and relics will be replaced.</p><div class="rowb"><button class="btn" id="n" data-esc>Keep playing</button><button class="btn alt bad" id="y">Start over</button></div>','slim');$('#y').onclick=()=>{closeDlg();goHeroes()};$('#n').onclick=closeDlg};
+$('#bgo').onclick=()=>{sfx.click();if(!S.hero)begin();else if(S.battle)resume();else goMap()};
+$('#bnew').onclick=()=>{sfx.click();dialog('<h2>Start over?</h2><p>Your current campaign, deck and relics will be replaced.</p><div class="rowb"><button class="btn" id="n" data-esc>Keep playing</button><button class="btn alt bad" id="y">Start over</button></div>','slim');$('#y').onclick=()=>{closeDlg();begin()};$('#n').onclick=closeDlg};
 $('#bhow').onclick=()=>howTo();
 function howTo(page,back){Guide.book(typeof page==='string'||page>0?page:0,back)}
 
@@ -513,8 +516,7 @@ async function boot(d){S.v=0;if(d&&d.hero)S={...S,...d};else try{const j=JSON.pa
   /* pictures from the cache can be faster than the scripts after this one */
   if(document.readyState==='loading')await new Promise(r=>addEventListener('DOMContentLoaded',r));
   setTimeout(()=>{for(const i of new Set(rest))if(!u.includes(i))new Image().src=`art/${i}.webp`},1500);goTitle();
-  /* the film lies over the finished title screen; its first click also permits the sound, so nothing plays before */
-  if(Film.due())playFilm();else if(window.desktop||navigator.userActivation?.hasBeenActive)wake();$('#load').style.opacity=0;$('#load').style.pointerEvents='none';setTimeout(()=>$('#load').remove(),450);
+  if(window.desktop||navigator.userActivation?.hasBeenActive)wake();$('#load').style.opacity=0;$('#load').style.pointerEvents='none';setTimeout(()=>$('#load').remove(),450);
   setInterval(()=>{if(calm||document.hidden)return;const v=$('#app').dataset.v;if(v==='title'||v==='battle')add({x:R(0,innerWidth),y:innerHeight+10,vx:R(-20,40),vy:R(-120,-50),drag:.05,max:R(4,8),size:R(5,13),a:.8,sp:glowSprite(EL.fire[Math.random()*3|0]),add:1})},v0())}
 const v0=()=>innerWidth<600?420:240;
 boot();

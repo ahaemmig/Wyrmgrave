@@ -2,9 +2,9 @@
    One minute, drawn live from the game's own paintings and cut to the title music. A painting is no flat picture here:
    art/film holds a depth map for it (…-z), cut-out masks (…-m) and what lies behind the cut parts (…-bg, …-un), so a
    camera can move into it. Everything follows one number, the film time in seconds: Film.at(31) shows second 31.
-   Film.due(): has this player not seen it yet. Film.play(now): resolves when it is over; now leaves out the start card. */
+   It opens every new campaign. Film.play(now): resolves when it is over; now leaves out the start card. */
 const Film=(()=>{
-const KEY='wyrmgrave-film',BAR=48/17,END=60.6;                       // the music has 85 beats a minute, every cut falls on a bar
+const BAR=48/17,END=60.6;                       // the music has 85 beats a minute, every cut falls on a bar
 const CUT=[0,3,6,9,12,16,19].map(n=>n*BAR);
 const STILL=[6.6,15.9,24.4,32.6,43.8,51.9,60.4],HOLD=[...CUT.slice(1),END];   // calm mode: one picture for each part
 
@@ -118,7 +118,7 @@ function gpu(cv){const g=cv.getContext('webgl',{alpha:false,antialias:false,dept
     g.texImage2D(g.TEXTURE_2D,0,g.RGBA,g.RGBA,g.UNSIGNED_BYTE,s);if(o.mip)g.generateMipmap(g.TEXTURE_2D);const e=o.rep?g.REPEAT:g.CLAMP_TO_EDGE;g.texParameteri(g.TEXTURE_2D,g.TEXTURE_WRAP_S,e);g.texParameteri(g.TEXTURE_2D,g.TEXTURE_WRAP_T,e);g.texParameteri(g.TEXTURE_2D,g.TEXTURE_MIN_FILTER,o.mip?g.LINEAR_MIPMAP_LINEAR:g.LINEAR);g.texParameteri(g.TEXTURE_2D,g.TEXTURE_MAG_FILTER,g.LINEAR);return{t,w:s.width,h:s.height}};
   const flat=(w,h,f)=>{const t=g.createTexture(),d=new Uint8Array(w*h*4);for(let i=0;i<d.length;i++)d[i]=f(i);g.bindTexture(g.TEXTURE_2D,t);g.pixelStorei(g.UNPACK_PREMULTIPLY_ALPHA_WEBGL,false);g.texImage2D(g.TEXTURE_2D,0,g.RGBA,w,h,0,g.RGBA,g.UNSIGNED_BYTE,d);const e=w>1?g.REPEAT:g.CLAMP_TO_EDGE;for(const[k,q]of[[g.TEXTURE_WRAP_S,e],[g.TEXTURE_WRAP_T,e],[g.TEXTURE_MIN_FILTER,g.LINEAR],[g.TEXTURE_MAG_FILTER,g.LINEAR]])g.texParameteri(g.TEXTURE_2D,k,q);return{t,w,h}};
   X.noise=flat(256,256,()=>Math.random()*255);X.white=flat(1,1,()=>255);X.none=flat(1,1,()=>0);
-  const SOFT={king:1,crown:1,rib:1,shade:1,deck:1,cold:1,back:1};for(const[h]of HEROES)SOFT[h+'bg']=1;
+  const SOFT={king:1,crown:1,rib:1,shade:1,spear:1,deck:1,cold:1,back:1};for(const[h]of HEROES)SOFT[h+'bg']=1;
   for(const n in img)if(n[0]!=='~')X[n]=mk(img[n],{mip:SOFT[n]});
   let F=[],cur=null;
   const fbo=(w,h,z)=>{const t=g.createTexture();g.bindTexture(g.TEXTURE_2D,t);g.texImage2D(g.TEXTURE_2D,0,g.RGBA,w,h,0,g.RGBA,g.UNSIGNED_BYTE,null);for(const[k,q]of[[g.TEXTURE_WRAP_S,g.CLAMP_TO_EDGE],[g.TEXTURE_WRAP_T,g.CLAMP_TO_EDGE],[g.TEXTURE_MIN_FILTER,g.LINEAR],[g.TEXTURE_MAG_FILTER,g.LINEAR]])g.texParameteri(g.TEXTURE_2D,k,q);const f=g.createFramebuffer();g.bindFramebuffer(g.FRAMEBUFFER,f);g.framebufferTexture2D(g.FRAMEBUFFER,g.COLOR_ATTACHMENT0,g.TEXTURE_2D,t,0);let r;if(z){r=g.createRenderbuffer();g.bindRenderbuffer(g.RENDERBUFFER,r);g.renderbufferStorage(g.RENDERBUFFER,g.DEPTH_COMPONENT16,w,h);g.framebufferRenderbuffer(g.FRAMEBUFFER,g.DEPTH_ATTACHMENT,g.RENDERBUFFER,r)}return{t,f,r,w,h}};
@@ -197,7 +197,7 @@ function crowned(t){         // 2: the bones are a mountain now, and a king knee
   G.dot(V,{box:[900,-120,950,620],v:[-34,52,8,0],c:[.86,.9,1],a:.7,px:[.7,1.9],z:[2,6],n:600});
   /* the kneeling ranks, the king, and the crown coming down on him */
   if(dn>0){const S=[1700,956],P=A<1,ky=P?705:758,N=view(S,[850,478,1700],[850,478,956],[0,0,K(t,[[CUT[1]+2.6,-.25],[17,.16,out]])],[850,470]),q=P?.42:1,y=mix(560,0,dn),L=[.85,.62,.36];
-    for(const[z,x,k]of[[3.1,[-1.9,-1.14,-.38,.38,1.14,1.9],.36],[2.1,[-1.35,-.66,.66,1.35],.42]])for(const m of x){const s=880*k/1.45;G.spr(N,{i:'king',p:[850+m*430*q*(z/2.1)/z*2.1*.62,ky-198+(z>3?50:96)+y*.5/z,s*.89,s],z,g:.16,sat:.3,tint:[.8,.85,1],fog:[.3,.25,.21,z>3?.2:.13],soft:z>3?2.2:1.7,flip:m>0,bot:.2})}
+    const crew=(m,z)=>rnd(m*31+z*7);for(const[z,x,k]of[[3.1,[-1.9,-1.14,-.38,.38,1.14,1.9],.36],[2.1,[-1.35,-.66,.66,1.35],.42]])for(const m of x){const c=crew(m,z),s=880*k/1.45*(.84+c*.34),X=850+(m+(c-.5)*.22)*430*q*(z/2.1)/z*2.1*.62,Y=ky-198+(z>3?50:96)+y*.5/z+(880*k/1.45-s)*.46;if(c>.42)G.spr(N,{i:'spear',p:[X+(m>0?1:-1)*s*.3,Y-s*.30,s*.32,s*1.28],z:z+.02,rot:(c-.7)*.22+wob(t*.35,m*3)*.008,g:.13,sat:.3,tint:[.8,.85,1],fog:[.3,.25,.21,z>3?.2:.13],soft:z>3?1.4:.8,flip:c>.7,bot:.25});G.spr(N,{i:'king',p:[X,Y,s*.89,s],z,g:.14+c*.05,sat:.3,tint:[.8,.85,1],fog:[.3,.25,.21,z>3?.2:.13],soft:z>3?2.2:1.7,flip:c>.6?m<0:m>0,bot:.2})}
     G.fog(N,{z:1.7,s:380,c:[.42,.34,.27,.5],th:.36,v:[.05,0],y0:480,y1:900});
     G.ray(N,{p:[850,-250],w:.34,r:1150,z:1.3,c:[1,.76,.4,.42*dn]});
     const s=760,tip=ky-s*.475,cy=K(t,[[CUT[1]+3.2,tip-560],[16.66,tip-46,x=>1-(1-x)**1.8]]),b=1+hit(t,16.6,.5)*.6;
@@ -256,7 +256,7 @@ function burns(t){           // 5: a shadow crosses the land, and the land burns
   return{fade:sm(0,.22,u)*sm(CUT[4]+.02,CUT[4]-.14,t),bloom:.95,th:.45,vig:.6,flash:[1,.45,.12,hit(u,.62,.4)*.18],zb:hit(u,B*2-.5,0)+.05*Math.sin(cl((u-B+1.1)/1.2)*3.14)**2+.07*Math.sin(cl((u-B*2+.75)/1)*3.14)**2,heat:[.0035*sm(1,2,u),-.4,.7]}}
 
 /* the five: how the columns stand at time t; on a phone they are rows */
-const beatOf=k=>CUT[4]+k*BAR/2;
+const beatOf=k=>CUT[4]+[0,1,3,5,7][k]*BAR/4;          // Sir Aldric is not left alone for long
 const heroScale=()=>1.4*Math.max(1,innerHeight/1080);
 function columns(t){const up=A<1,band=1-barFor(t),L=[],n=HEROES.length;let sum=0;
   for(let k=0;k<n;k++){const a=t<beatOf(k)?0:back(cl((t-beatOf(k))/.36)),last=t<beatOf(Math.min(k+1,n-1))||k===n-1?1:1-sm(beatOf(k+1)-.02,beatOf(k+1)+.4,t);L.push({k,a:Math.max(a,0),on:t<42.3?Math.max(last*(k===n-1?1-sm(40.6,41.6,t)*.5:1),0):1})}
@@ -319,7 +319,7 @@ const shotAt=t=>{let i=6;while(i&&t<CUT[i])i--;return i};
 function barFor(t){const b=barBase(),i=shotAt(t);let v=b;if(i===4&&A>=1)v=Math.max(b,1-568*heroScale()/innerHeight*.99);if(t<1.2)v=mix(1,b,sm(0,1.4,t+.3));return t>=CUT[6]?b*sm(CUT[6]+1.1,CUT[6],t)**2:v}
 
 /* ---- the words ---- */
-const SAY=[[0,2.1,7.9],[1,9.3,16.5,[12.35]],[2,17.75,20.9],[3,21.35,25.1,[22.55]],[4,26.0,33.4,[28.9,31.2]],[5,34.4,44.7,[42.35]],[6,46.0,52.9,[50.82]]];
+const SAY=[[0,2.1,7.9],[1,9.3,16.5,[12.35]],[2,17.75,20.9],[3,21.35,25.1,[22.55]],[4,26.0,33.4,[28.9,31.2]],[5,34.4,44.7,[40.7]],[6,46.0,52.9,[50.82]]];
 /* every line in its parts, each with the time when it comes */
 const parts=(s,n)=>n===5||n===6?s.split(/(?<=\.) /):n===4?s.split(/(?<=,) /):s.split(/(?<=,) /);
 function words(){const p=box.querySelector('.lines');p.innerHTML='';box.says=SAY.map(([n,a,b,more=[]])=>{const e=document.createElement('p');e.hidden=true;const w=[];parts(LORE.film[n]||'',n).forEach((q,j)=>{const t0=j?more[j-1]??a+j*1.2:a;q.split(' ').forEach((x,k)=>{const s=document.createElement('span');s.textContent=x;e.append(s,' ');w.push([s,t0+k*.085])})});p.append(e);return{e,a,b,w}})}
@@ -329,13 +329,14 @@ function text(t){for(const l of box.says){const on=t>=l.a-.05&&t<l.b+.5;l.e.hidd
   /* the name falls exactly onto the one of the title screen */
   const g=box.querySelector('.ttl'),h=box.querySelector('h1'),on=t>=CUT[6];g.hidden=!on;if(on){const e=calmly?1:cl((t-CUT[6])/.42),k=1-out(e),hot=calmly?0:sm(CUT[6]+2.6,CUT[6]+.1,t);box.querySelector('.shade').style.opacity=sm(CUT[6]+.1,CUT[6]+1.2,t);h.style.opacity=cl(e*4);h.style.transform=k>0?`scale(${1+k*.7})`:'';h.style.filter=hot>0?`brightness(${1+hot*.7}) drop-shadow(0 0 ${hot*34}px rgba(255,140,50,${hot*.9}))`:''}}
 
-/* ---- sound: the game's own, and a few deep ones made here ---- */
-const LOUD=1.8,boom=(v=1,f=58)=>{v*=.6;tone(f*1.9,f*.42,1500,.95*v);tone(f,24,2300,.8*v);noise(420,50,1400,.7*v,'lowpass')},rise=(s,v=.3)=>{noise(260,5200,s*1000,v,'bandpass',.9,0,s*.9);tone(70,240,s*1000,v*.35,'sawtooth')},wind=(s,v=.12)=>{noise(320,560,s*1000,v,'bandpass',.7,0,s*.35);noise(900,500,s*800,v*.45,'bandpass',2.5,s*.2,s*.3)},beatS=()=>{tone(62,38,190,.95);tone(56,34,220,.75,'sine',.2)},growl=(s,v=.3)=>{tone(46,38,s*1000,v,'sawtooth');tone(49.5,40,s*1000,v*.8,'square');noise(170,90,s*1000,v*1.4,'lowpass',3,0,s*.4)},stream=s=>{noise(420,700,s*1000,.75,'lowpass',.6,0,.25);noise(1500,900,s*1000,.3,'bandpass',.5,0,.4)},wing=()=>{noise(190,70,520,.75,'lowpass',1,0,.2)},bell=(f=523,v=.12)=>[1,2.01,2.76,4.1].forEach((k,i)=>tone(f*k,f*k*.998,2600-i*500,v/(1+i*.8),'sine'));
-const CUES=[[.15,()=>wind(8,.16)],[2.0,()=>growl(3,.05)],[8.47,()=>{boom(.4);wind(8,.14)}],[12.7,()=>sfx.choir()],[14.4,()=>sfx.choir()],[16.66,()=>bell(587,.16)],[16.94,()=>boom(1)],
- [17.65,beatS],[18.35,beatS],[19.06,beatS],[19.72,()=>{boom(.5,44);growl(4.6,.16)}],[21.4,()=>rise(1.15,.22)],[22.59,()=>{sfx.fire();boom(.8);bell(440,.12)}],[24.7,()=>rise(.7,.3)],
- [25.42,()=>{wing();sfx.roar()}],[26.02,()=>{boom(.7);sfx.fire()}],[26.6,wing],[27.4,()=>{wing();sfx.fire()}],[28.24,()=>{sfx.fire();boom(.6)}],[29.2,wing],[30.4,()=>rise(.65,.25)],[31.06,()=>{boom(.8);sfx.fire()}],[31.4,()=>sfx.crackle()],[33.2,()=>rise(.65,.35)],
- [33.9,()=>{boom(.55);sfx.blade()}],[35.31,()=>{boom(.5);sfx.whoosh();sfx.fire()}],[36.72,()=>{boom(.5);sfx.chain()}],[38.13,()=>{boom(.5);sfx.evil()}],[39.54,()=>{boom(.6);(sfx.thunder||sfx.smite)()}],[41.4,()=>rise(.95,.35)],[42.35,()=>{boom(1);sfx.heavy();sfx.horn()}],
- [45.2,()=>wind(3,.2)],[46.6,()=>rise(1.35,.35)],[47.95,()=>{sfx.roar();growl(1.6,.35);boom(.8)}],[49.4,()=>{sfx.fire();stream(3.7)}],[50.85,()=>{boom(.9);sfx.choir();bell(784,.1)}],[51.9,()=>rise(1.7,.4)],[53.65,()=>{boom(1.1,50);sfx.smite();bell(294,.2)}],[55.4,()=>sfx.crackle()],...WALL.map(c=>[c.t,()=>sfx.card()])].sort((a,b)=>a[0]-b[0]);
+/* ---- sound ----
+   All effects are one finished track in step with the film (music/film.mp3, made by tools/film-sound.py). It starts on the
+   same instant as the music, so the two cannot drift apart. */
+const LOUD=1.8,NOISE=.62;let fxBuf=null;
+const track=()=>fxBuf||=fetch('music/film.mp3').then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()}).then(b=>AC.decodeAudioData(b)).catch(()=>{fxBuf=null;return null});
+/* t0: the moment on the sound clock when the film began */
+function effects(b,t0){const s=AC.createBufferSource(),g=AC.createGain(),t=AC.currentTime+.02,d=Math.max(0,t-t0);if(d>b.duration-.1)return null;s.buffer=b;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(NOISE*VOL.fx,t+(d>.2?.25:.02));s.connect(g);g.connect(master);s.start(Math.max(t,t0),d);return{s,g}}
+const hush1=e=>{if(!e)return;const t=AC.currentTime;e.g.gain.cancelScheduledValues(t);e.g.gain.setTargetAtTime(0,t,.12);e.s.stop(t+.9)};
 
 /* ---- running it ---- */
 let calmly=false,sc=1,slow=0,lastDraw=-1,held=false;
@@ -351,19 +352,21 @@ async function build(){if(box)return true;img={};box=document.createElement('div
   box.innerHTML='<canvas aria-hidden="true"></canvas><canvas class="old" aria-hidden="true"></canvas><div class="ttl" hidden aria-hidden="true"><div class="shade"></div><h1>Wyrmgrave</h1></div><div class="names" hidden></div><div class="lines" aria-live="polite"></div><div class="card0"><button class="btn" data-go>Begin the tale</button></div><button class="btn quiet" data-skip>Skip</button>';
   box.querySelector('.names').innerHTML=HEROES.map(([k])=>`<b>${HERO[k]?.n||''}</b>`).join('');document.body.append(box);cvs=box.querySelector('canvas');words();calmly=!!calm;
   const got=await Promise.race([Promise.all([...Object.entries(FILES).map(([n,s])=>load(n,s)),cards().catch(()=>0)]).then(()=>true),new Promise(r=>setTimeout(r,20000,false))]);
-  if(!box)return false;if(!got||NEED.some(n=>!img[n]))throw Error('pictures of the film are missing');img.shadow=shadow();
+  if(!box)return false;if(!got||NEED.some(n=>!img[n]))throw Error('pictures of the film are missing');img.shadow=shadow();img.spear=spear();
   if(!Film.flat)try{G=gpu(cvs)}catch(e){console.warn('film:',e.message);G=null}
   if(!G){const c=document.createElement('canvas');cvs.replaceWith(c);cvs=c;G=plain(c)}
   cvs.addEventListener('webglcontextlost',()=>run?.stop());fitTo();return true}
 /* the mask of the shadow becomes a black shape */
 function shadow(){const m=img.shade,c=document.createElement('canvas');c.width=512;c.height=512;if(!m)return c;const x=c.getContext('2d');x.drawImage(m,0,0,512,512);const d=x.getImageData(0,0,512,512);for(let i=0;i<d.data.length;i+=4){d.data[i+3]=d.data[i];d.data[i]=d.data[i+1]=d.data[i+2]=0}x.putImageData(d,0,0);return c}
+/* a spear with a torn pennant, for the kneeling ranks */
+function spear(){const c=document.createElement('canvas');c.width=128;c.height=512;const x=c.getContext('2d'),p=(f,...a)=>{x.fillStyle=f;x.beginPath();a.forEach(([u,v],i)=>i?x.lineTo(u,v):x.moveTo(u,v));x.fill()};
+  p('#6d5a48',[58,60],[63,60],[65,512],[56,512]);p('#b9b4a8',[60.5,4],[68,34],[62.5,62],[58.5,62],[53,34]);p('#7a2a22',[64,70],[122,84],[96,104],[118,126],[92,136],[104,158],[64,150]);p('#54201c',[64,112],[92,118],[88,136],[64,132]);return c}
 function drop(){const b=box;box=null;G?.free();G=null;img={};b?.remove()}
-const due=()=>{try{return!localStorage.getItem(KEY)&&!sessionStorage.getItem('wyrmgrave-duel')}catch{return false}};
 /* the music starts at its first bar; the film then keeps step with it */
 async function song(){try{if(!context())return;await Promise.race([AC.resume(),new Promise(r=>setTimeout(r,400))]);if(VOL.music)await Promise.race([piece('title').catch(()=>{}),new Promise(r=>setTimeout(r,1500))]);if(!run)return;if(MUS.now){fade(MUS.now,.2);MUS.now=null}MUS.at.title=0;MUS.want=null;music('title')}catch{}}
 async function play(now){if(run)return run.done;let over;const done=new Promise(r=>over=r),me=run={done,stop(){},on:false};const was=typeof MUS!=='undefined'?MUS.want:null;
-  let raf=0,last=0,cue=0;const keep=document.activeElement,hush=()=>{if(AC&&me.on)document.hidden?AC.suspend().catch(()=>{}):AC.resume().catch(()=>{});last=0};
-  const stop=me.stop=async()=>{if(me.gone)return;me.gone=true;cancelAnimationFrame(raf);removeEventListener('resize',size);removeEventListener('keydown',key,true);document.removeEventListener('visibilitychange',hush);try{localStorage.setItem(KEY,'1')}catch{}
+  let raf=0,last=0,snd=null;const keep=document.activeElement,hush=()=>{if(AC&&me.on)document.hidden?AC.suspend().catch(()=>{}):AC.resume().catch(()=>{});last=0};
+  const stop=me.stop=async()=>{if(me.gone)return;me.gone=true;cancelAnimationFrame(raf);if(!me.end)hush1(snd);removeEventListener('resize',size);removeEventListener('keydown',key,true);document.removeEventListener('visibilitychange',hush);
     if(me.m&&me.m===MUS.now)me.m.g.gain.setTargetAtTime(1,AC.currentTime,.9);if(AC?.state==='suspended'&&!document.hidden&&me.on)AC.resume().catch(()=>{});if(typeof MUS!=='undefined'&&!MUS.want)try{score()}catch{music(was)}
     const b=box;if(b){b.classList.add('off');b.style.pointerEvents='none';const t0=performance.now();await new Promise(r=>{const f=()=>{const k=cl((performance.now()-t0)/(me.end?500:350));b.style.opacity=1-k;k<1&&!document.hidden?requestAnimationFrame(f):r()};f()})}
     drop();run=null;keep?.isConnected&&keep.focus?.({preventScroll:true});over()};
@@ -371,11 +374,11 @@ async function play(now){if(run)return run.done;let over;const done=new Promise(
   const key=e=>{if(e.key==='Escape'){e.preventDefault();stop()}else if(e.key==='Tab'){const f=[...box.querySelectorAll('button')].filter(b=>b.offsetParent),i=f.indexOf(document.activeElement);e.preventDefault();f[(i+(e.shiftKey?-1:1)+f.length)%f.length]?.focus()}else if(!me.on&&(e.key==='Enter'||e.key===' ')&&!box?.contains(document.activeElement)){e.preventDefault();begin()}e.stopPropagation()};
   /* the start card: ash falling in the dark */
   const wait=()=>{T=me.w||0;G.start();const V=view([1700,956],[850,478,1700],[850,478,956],[0,0,0],[850,478]);G.dot(V,{box:[-100,-100,1900,1160],v:[-22,40,18,0],c:[.5,.44,.41],a:.75,px:[1.6,7],z:[.6,2.8],st:1.9,n:calmly?60:340});G.fog(V,{z:3,s:420,c:[.34,.10,.04,.5],th:.36,v:[.03,-.02],y0:430,y1:1000});if(!calmly)G.dot(V,{box:[-100,300,1900,760],v:[10,-34,16,0],c:[1,.36,.07],c2:[1,.86,.5],add:1,a:.9,tw:.8,px:[2,4.4],z:[.9,2],n:60});G.end({bar:0,vig:.7,bloom:.5,fade:1-(me.fadeOut||0)})};
-  let begun=0;const begin=async()=>{if(begun||me.gone)return;begun=1;const c=box.querySelector('.card0');c.classList.add('off');box.querySelector('[data-skip]').focus({preventScroll:true});const t0=performance.now(),s=song();while(performance.now()-t0<550){me.fadeOut=(performance.now()-t0)/550;await new Promise(r=>setTimeout(r,16));if(me.gone)return}await s;if(me.gone)return;c.remove();T=0;last=0;me.on=true};
+  let begun=0;const begin=async()=>{if(begun||me.gone)return;begun=1;const c=box.querySelector('.card0');c.classList.add('off');if(VOL.fx&&context())track().then(b=>me.fx=b);box.querySelector('[data-skip]').focus({preventScroll:true});const t0=performance.now(),s=song();while(performance.now()-t0<550){me.fadeOut=(performance.now()-t0)/550;await new Promise(r=>setTimeout(r,16));if(me.gone)return}await s;if(me.gone)return;c.remove();T=0;last=0;me.on=true};
   const tick=n=>{if(me.gone)return;raf=requestAnimationFrame(tick);const dt=last?Math.min(.1,(n-last)/1000):0,real=last?n-last:0;last=n;if(document.hidden)return;
     try{if(!me.on){me.w=(me.w||0)+dt;if(!calmly||!me.drew){wait();me.drew=1}return}
       if(held)return;let t=T+dt;if(calmly)t=(me.t??0)+dt;const m=typeof MUS!=='undefined'&&MUS.now?.n==='title'&&AC?.state==='running'&&MUS.now;if(m){const d=AC.currentTime-m.t0-(AC.outputLatency||0)-t;if(d>-3&&d<3)t+=Math.abs(d)>.25?d:d*.08;if(!me.m&&d>-3&&AC.currentTime>m.t0+.3){me.m=m;m.g.gain.setTargetAtTime(LOUD,AC.currentTime,.4)}}   // here the music leads
-      t=Math.max(t,me.t??0);me.t=t;while(cue<CUES.length&&CUES[cue][0]<=t){if(t-CUES[cue][0]<.3)try{CUES[cue][1]()}catch{}cue++}
+      t=Math.max(t,me.t??0);me.t=t;if(!snd&&me.fx&&AC?.state==='running'&&(m||!VOL.music||t>1.2))snd=effects(me.fx,m?m.t0:AC.currentTime-(AC.outputLatency||0)-t)||{};
       if(t>=END){show1(END);me.end=true;return stop()}show1(t);
       if(!calmly&&t>1){slow=real>24?slow+1:Math.max(0,slow-.5);if(slow>24&&sc>.5){sc*=.8;slow=0;fitTo()}}   // a weak graphics chip gets fewer pixels, not fewer frames
     }catch(e){console.warn('film:',e);stop()}};
@@ -385,4 +388,4 @@ async function play(now){if(run)return run.done;let over;const done=new Promise(
   box.classList.add('ready');wait();if(now){begin()}else box.querySelector('[data-go]').focus({preventScroll:true});raf=requestAnimationFrame(tick);return done}
 /* for tests: show one moment and stay there */
 async function at(t){held=true;if(!box)await build();box.classList.add('ready');box.querySelector('.card0')?.remove();show1(t);return shotAt(t)}
-return{due,play,at,drop:()=>{held=false;drop()},flat:false,CUES,END,get time(){return calmly?run?.t??T:T}}})();
+return{play,at,drop:()=>{held=false;drop()},flat:false,END,get time(){return calmly?run?.t??T:T}}})();
