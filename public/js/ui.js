@@ -158,7 +158,7 @@ function goScene(k){const q=SCENE[k],one=k==='act1';$('#scene').style.setPropert
   /* the first time, the Archangel says it himself; the screen waits below his film */
   const film=k==='act3'&&!S.oath&&!calm;if(!one&&!film)sfx.choir();
   const E={duration:calm?1:900,easing:'cubic-bezier(.2,.8,.3,1)',fill:'backwards'};$('#sct').animate([{opacity:0,transform:'translateY(16px)'},{opacity:1,transform:'none'}],{...E,delay:one&&!calm?240:0});if(one)p.animate([{opacity:0,transform:'translateX(-22px)'},{opacity:1,transform:'none'}],E);
-  lead($('#scgo'));if(film){S.oath=1;save();playFilm(true,Oath)}$('#scgo').onclick=()=>{sfx.horn();S.scene=null;save();goMap()};const n=$('#scnew');if(n)n.onclick=()=>{S.scene=null;save();goHeroes()}}
+  lead($('#scgo'));if(film){S.oath=1;save();playFilm(true,Oath).then(()=>{sfx.choir();lead($('#scgo'))})}$('#scgo').onclick=()=>{sfx.horn();S.scene=null;save();goMap()};const n=$('#scnew');if(n)n.onclick=()=>{S.scene=null;save();goHeroes()}}
 const powText=f=>{POWER_TG=f.pow.tg;const t=f.pow.on.map(x=>opText(x,'')).join('. ')+'.';POWER_TG='';return t};
 const pickPlace=n=>{pickN=n;sfx.click();drawMap()};
 $('#land').onclick=e=>{const b=e.target.closest('.node');if(b){b.focus({preventScroll:true});pickPlace(+b.dataset.n)}};
