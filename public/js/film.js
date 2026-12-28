@@ -334,7 +334,7 @@ function text(t){for(const l of box.says){const on=t>=l.a-.05&&t<l.b+.5;l.e.hidd
    same instant as the music, so the two cannot drift apart. */
 /* when the narrator speaks; the music steps back for him (the same times as SPOKEN in the tool) */
 const VOICE=[[2.3,7.4],[9.45,15.2],[17.85,19.3],[20.95,25.2],[26.15,32.2],[34.8,37.3],[40.75,41.75],[46.15,47.45],[51.15,53]];
-const LOUD=1.8,QUIET=.95,NOISE=.78;let fxBuf=null;
+const LOUD=1.8,QUIET=.72,NOISE=1;let fxBuf=null;
 const track=()=>fxBuf||=fetch('music/film.mp3').then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()}).then(b=>AC.decodeAudioData(b)).catch(()=>{fxBuf=null;return null});
 /* t0: the moment on the sound clock when the film began */
 function effects(b,t0){const s=AC.createBufferSource(),g=AC.createGain(),t=AC.currentTime+.02,d=Math.max(0,t-t0);if(d>b.duration-.1)return null;s.buffer=b;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(NOISE*VOL.fx,t+(d>.2?.25:.02));s.connect(g);g.connect(master);s.start(Math.max(t,t0),d);return{s,g}}

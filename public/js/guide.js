@@ -14,7 +14,7 @@ const Guide=(()=>{
      The first one in this order that is due and not known yet is shown. All of them stay under 90 letters. */
   const HINT={
     goal:{note:1,on:()=>heroEl(1)?.querySelector('.hp'),t:()=>`This is ${foeInfo().n}. Bring this number down to zero and you win.`},
-    play:{again:1,on:()=>{const c=playable();return c&&hc.get(c.u)},t:()=>{const c=C[playable().id],p=me().mana;return`This card costs ${c.c} mana and you have ${p}. `+(c.tg&&c.f==='spell'?finger()?'Tap it, then its target.':'Drag it onto a target.':finger()?'Tap it, then tap the board.':'Drag it onto the board.')}},
+    play:{again:1,on:()=>{const c=playable();return c&&hc.get(c.u)},t:()=>{const c=C[playable().id],p=me().mana;return`${c.n} costs ${c.c} mana and you have ${p}. `+(c.tg&&c.f==='spell'?finger()?'Tap it, then its target.':'Drag it onto a target.':finger()?'Tap it, then tap the board.':'Drag it onto the board.')}},
     guard:{note:1,on:()=>{const x=guardOf();return x&&toks.get(x.u)},t:()=>`${nameOf(guardOf())} is a Guard. You have to attack it before anything else.`},
     attack:{again:1,on:()=>{const x=me().b.find(ready);return x&&toks.get(x.u)},t:()=>`Now it can attack. ${finger()?'Tap it, then an enemy.':'Drag it onto an enemy.'} Creatures strike back.`},
     twins:{note:1,on:()=>{const x=twin();return x&&toks.get(x.u)},t:()=>`Two of a kind. ${finger()?'Tap one, then the other':'Drag one onto the other'} to fuse them into a stronger one.`},

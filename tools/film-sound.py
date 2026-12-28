@@ -381,7 +381,7 @@ def voice():
         e = np.sqrt(lp(p ** 2, 9, 1).clip(1e-9))                               # gentle levelling
         p = p * (np.maximum(e, .02) / .1) ** -.35
         loud = np.sqrt((p[np.abs(p) > np.abs(p).max() * .05] ** 2).mean())
-        p = np.tanh(p / loud * .145 * (1.25 if at > 51 else 1)) * 1.02
+        p = np.tanh(p / loud * .24 * (1.2 if at > 46 else 1)) * .9
         i = int(at * SR)
         y[i:i + len(p)] += p
         duck[max(0, i - int(.12 * SR)):i + len(p)] = 1
@@ -396,10 +396,10 @@ if __name__ == '__main__':
     ir = hall_ir()
     x = dry + np.stack([fftconvolve(wet[:, c], ir[:, c])[:len(dry)] for c in (0, 1)], 1)
     y, duck = voice()
-    x = x * db(-8.5 * duck)[:, None] + np.stack([y + db(-15) * fftconvolve(y, ir[:, c])[:len(y)] for c in (0, 1)], 1)
+    x = x * db(-2.2 - 4 * duck)[:, None] + np.stack([y + db(-15) * fftconvolve(y, ir[:, c])[:len(y)] for c in (0, 1)], 1)
     x = np.stack([hp(x[:, c], 28) for c in (0, 1)], 1)[:N]
     x[-int(.5 * SR):] *= np.linspace(1, 0, int(.5 * SR))[:, None]
-    lim = db(-2)                                                               # soft ceiling, nothing clips
+    lim = db(-3.6)                                                              # soft ceiling, nothing clips
     x = np.where(np.abs(x) > lim * .7, np.sign(x) * (lim * .7 + lim * .3 * np.tanh((np.abs(x) - lim * .7) / (lim * .3))), x)
     p = subprocess.Popen(['ffmpeg', '-v', 'error', '-y', '-f', 'f32le', '-ar', str(SR), '-ac', '2', '-i', '-', '-c:a', 'libmp3lame', '-b:a', '128k', out], stdin=subprocess.PIPE)
     p.communicate(x.astype('<f4').tobytes())
