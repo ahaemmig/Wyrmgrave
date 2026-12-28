@@ -2,6 +2,8 @@
 const LORE={
   title:'The mountain has woken. Take the road, gather your cards, and make it lie down again.',
   film:['Where the old road ends, the wyrms came to die.','Their bones became a mountain, and kings were crowned at its foot.','It was never a mountain.','Vharoth woke, and wore the last crown himself.','From Reedmarsh to the Glass Tower, everything burns, or waits to.','Five still walk the road. They bring no army.','They bring names. And the names answer.'],
+  /* what the Archangel says in the film before Act III */
+  oath:['You are the first who made me kneel.','So hear what I should have said long ago.','The dragon was a lid.','Under him sit seven lords, one for every sin.','And now nothing lies on them.','Pride. Greed. Lust. Envy. Gluttony. Wrath. Sloth.','A hound guards their gate.','Go down. End them.','And come back to me.'],
   /* the first page of the chronicle, and the page of the king whose debts turn up along the road */
   names:['Every card in your hand is a name. Some were sworn to you, and some you had to beat. Call one out loud and it answers. There is no other magic, so take care what you read aloud.','This book keeps the names, which is why every card wears its cover on the back. A page stays dark until somebody comes home and writes it.','A grey wolf walks along. It belongs to nobody and has not said what it is called, so there is no card of it.'],
   king:{t:'He has no card, because nobody can call him. His name burned. Wherever the road goes, though, somebody is still waiting for his money.',
