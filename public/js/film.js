@@ -2,6 +2,8 @@
    One minute, drawn live from the game's own paintings and cut to the title music. A painting is no flat picture here:
    art/film holds a depth map for it (…-z), cut-out masks (…-m) and what lies behind the cut parts (…-bg, …-un), so a
    camera can move into it. Everything follows one number, the film time in seconds: Film.at(31) shows second 31.
+   Six of the seven shots also exist as film clips (art/film/reel.mp4, cut by tools/film-reel.py). They are shown when the
+   screen is wide and the file arrives in time; otherwise the same shots are drawn. The last shot is always drawn.
    It opens every new campaign. Film.play(now): resolves when it is over; now leaves out the start card. */
 const Film=(()=>{
 const BAR=48/17,END=60.6;                       // the music has 85 beats a minute, every cut falls on a bar
@@ -324,7 +326,7 @@ const SAY=[[0,2.3,7.9,[5.1]],[1,9.4,16.5,[12.45]],[2,17.8,20.6],[3,20.9,25.1,[22
 const parts=(s,n)=>n===5||n===6?s.split(/(?<=\.) /):n===4?s.split(/(?<=,) /):s.split(/(?<=,) /);
 function words(){const p=box.querySelector('.lines');p.innerHTML='';box.says=SAY.map(([n,a,b,more=[]])=>{const e=document.createElement('p');e.hidden=true;const w=[];parts(LORE.film[n]||'',n).forEach((q,j)=>{const t0=j?more[j-1]??a+j*1.2:a;q.split(' ').forEach((x,k)=>{const s=document.createElement('span');s.textContent=x;e.append(s,' ');w.push([s,t0+k*.085])})});p.append(e);return{e,a,b,w}})}
 function text(t){for(const l of box.says){const on=t>=l.a-.05&&t<l.b+.5;l.e.hidden=!on;if(!on)continue;l.e.style.opacity=calmly?1:sm(l.b+.45,l.b,t);for(const[s,t0]of l.w){const k=calmly?1:out(cl((t-t0)/.7));s.style.opacity=k;s.style.transform=k<1?`translateY(${(1-k)*.45}em)`:''}}
-  const i=shotAt(t),N=box.querySelector('.names');N.hidden=i!==4;if(i===4){const L=columns(t);HEROES.forEach(([n],k)=>{const s=N.children[k],c=L[k],o=cl((t-beatOf(k)-.2)/.35)*sm(CUT[5]-.05,CUT[5]-.35,t)*mix(.72,1,c.on),b=barFor(t);s.style.opacity=o;if(A<1){s.style.left='auto';s.style.right='5vw';s.style.top=((b/2+(1-b)*(c.x+c.w))*100)+'%';s.style.transform='translateY(-120%)'}else{s.style.right='';s.style.left=(c.x+c.w/2)*100-1.4+'%';s.style.top=(1-b/2)*100+'%';s.style.transform=`translate(-50%,${-150+(1-out(o))*40}%)`}})}
+  const i=shotAt(t),N=box.querySelector('.names');N.hidden=i!==4||!!reel;if(i===4&&!reel){const L=columns(t);HEROES.forEach(([n],k)=>{const s=N.children[k],c=L[k],o=cl((t-beatOf(k)-.2)/.35)*sm(CUT[5]-.05,CUT[5]-.35,t)*mix(.72,1,c.on),b=barFor(t);s.style.opacity=o;if(A<1){s.style.left='auto';s.style.right='5vw';s.style.top=((b/2+(1-b)*(c.x+c.w))*100)+'%';s.style.transform='translateY(-120%)'}else{s.style.right='';s.style.left=(c.x+c.w/2)*100-1.4+'%';s.style.top=(1-b/2)*100+'%';s.style.transform=`translate(-50%,${-150+(1-out(o))*40}%)`}})}
   box.querySelector('[data-skip]').style.opacity=t>58.8?sm(59.8,58.8,t):'';
   /* the name falls exactly onto the one of the title screen */
   const g=box.querySelector('.ttl'),h=box.querySelector('h1'),on=t>=CUT[6];g.hidden=!on;if(on){const e=calmly?1:cl((t-CUT[6])/.42),k=1-out(e),hot=calmly?0:sm(CUT[6]+2.6,CUT[6]+.1,t);box.querySelector('.shade').style.opacity=sm(CUT[6]+.1,CUT[6]+1.2,t);h.style.opacity=cl(e*4);h.style.transform=k>0?`scale(${1+k*.7})`:'';h.style.filter=hot>0?`brightness(${1+hot*.7}) drop-shadow(0 0 ${hot*34}px rgba(255,140,50,${hot*.9}))`:''}}
@@ -334,40 +336,50 @@ function text(t){for(const l of box.says){const on=t>=l.a-.05&&t<l.b+.5;l.e.hidd
    same instant as the music, so the two cannot drift apart. */
 /* when the narrator speaks; the music steps back for him (the same times as SPOKEN in the tool) */
 const VOICE=[[2.3,7.4],[9.45,15.2],[17.85,19.3],[20.95,25.2],[26.15,32.2],[34.8,37.3],[40.75,41.75],[46.15,47.45],[51.15,53]];
-const LOUD=1.8,QUIET=.72,NOISE=1;let fxBuf=null;
-const track=()=>fxBuf||=fetch('music/film.mp3').then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()}).then(b=>AC.decodeAudioData(b)).catch(()=>{fxBuf=null;return null});
+const LOUD=1.8,QUIET=.72,NOISE=1,fxBuf={};
+const track=()=>{const n=reel?'reel':'film';return fxBuf[n]||=fetch(`music/${n}.mp3`).then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()}).then(b=>AC.decodeAudioData(b)).catch(()=>{fxBuf[n]=null;return null})};
 /* t0: the moment on the sound clock when the film began */
 function effects(b,t0){const s=AC.createBufferSource(),g=AC.createGain(),t=AC.currentTime+.02,d=Math.max(0,t-t0);if(d>b.duration-.1)return null;s.buffer=b;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(NOISE*VOL.fx,t+(d>.2?.25:.02));s.connect(g);g.connect(master);s.start(Math.max(t,t0),d);return{s,g}}
 const hush1=e=>{if(!e)return;const t=AC.currentTime;e.g.gain.cancelScheduledValues(t);e.g.gain.setTargetAtTime(0,t,.12);e.s.stop(t+.9)};
+
+/* ---- the clips ---- */
+const LAST=CUT[6];let reel=null,reelUrl=null;          // reel: the video element while the clips are used
+const wide=()=>!calm&&!Film.flat&&innerWidth>=innerHeight;
+/* the whole file at once, so that jumping in it never waits for the network */
+const fetchReel=()=>reelUrl||=fetch('art/film/reel.mp4').then(r=>{if(!r.ok)throw 0;return r.blob()}).then(b=>URL.createObjectURL(new Blob([b],{type:'video/mp4'}))).catch(()=>{reelUrl=null;return null});
+function openReel(src){return new Promise(ok=>{if(!src)return ok(null);const v=document.createElement('video');v.muted=true;v.playsInline=true;v.preload='auto';v.disablePictureInPicture=true;v.setAttribute('aria-hidden','true');v.className='reel';v.oncanplay=()=>ok(v);v.onerror=()=>ok(null);v.src=src;v.load()})}
+const loadReel=async()=>await openReel(await fetchReel())||await openReel('art/film/reel.mp4');
+/* the picture follows the film time: small gaps by a slightly other speed, big ones by a jump */
+function follow(t){if(t>=LAST){reel.pause();return}if(reel.paused)reel.play().catch(()=>{});const d=t-reel.currentTime;if(Math.abs(d)>.3){if(!reel.seeking)reel.currentTime=t+.04}else reel.playbackRate=Math.abs(d)<.03?1:1+cl(d*.6,-.08,.08)}
 
 /* ---- running it ---- */
 let calmly=false,sc=1,slow=0,lastDraw=-1,held=false;
 function fitTo(){const w=innerWidth,h=innerHeight,d=Math.min(devicePixelRatio||1,2);W=w;H=h;A=w/h;let s=Math.min(d,Math.sqrt(2.3e6/(w*h)))*sc;if(!G.gl)s=Math.min(s,1);G.size(Math.max(2,Math.round(w*s)),Math.max(2,Math.round(h*s)));lay();lastDraw=-1}
 /* copy place and look of the name from the title screen */
 function lay(){const a=document.querySelector('#title h1'),h=box.querySelector('h1'),b=document.querySelector('#title .bgp');if(a){const r=a.getBoundingClientRect(),c=getComputedStyle(a);if(r.width){h.textContent=a.textContent;h.style.cssText=`left:${r.left}px;top:${r.top}px;width:${r.width+8}px;height:${r.height}px;font:${c.fontWeight} ${c.fontSize}/${c.lineHeight} var(--disp);color:${c.color};text-shadow:${c.textShadow};letter-spacing:${c.letterSpacing}`}}if(b)box.querySelector('.shade').style.background=getComputedStyle(b,'::after').background}
-function draw(t){T=t;const i=shotAt(t);G.start();const o=SHOT[i](t);if(o.bar===undefined||i===6)o.bar=barFor(t);if(!G.gl&&i===4)o.vig=0;G.end(o)}
+function draw(t){T=t;const i=shotAt(t);G.start();const o=SHOT[i](t);if(reel)o.bar=0;else if(o.bar===undefined||i===6)o.bar=barFor(t);if(!G.gl&&i===4)o.vig=0;G.end(o)}
 /* calm: one still picture for each part, softly changing */
 function calmDraw(t){const i=shotAt(t);if(lastDraw!==i){const o=box.querySelector('.old');if(lastDraw>=0){o.width=cvs.width;o.height=cvs.height;o.getContext('2d').drawImage(cvs,0,0)}lastDraw=i;box.since=t;draw(STILL[i])}
   box.querySelector('.old').style.opacity=sm(box.since+1.1,box.since,t)}
-function show1(t){if(calmly)calmDraw(t);else draw(t);text(t)}
+function show1(t){if(reel&&t<LAST){T=t;reel.hidden=false;if(t>LAST-.6&&!reel.ready1){reel.ready1=true;draw(LAST);T=t}}else{if(reel)reel.hidden=true;if(calmly)calmDraw(t);else draw(t)}box.classList.toggle('clips',!!reel&&t<LAST);if(reel)box.style.setProperty('--dim',sm(LAST-.15,LAST-.45,t));text(t)}
 async function build(){if(box)return true;img={};box=document.createElement('div');box.id='film';box.setAttribute('role','dialog');box.setAttribute('aria-modal','true');box.setAttribute('aria-label','Opening film');
   box.innerHTML='<canvas aria-hidden="true"></canvas><canvas class="old" aria-hidden="true"></canvas><div class="ttl" hidden aria-hidden="true"><div class="shade"></div><h1>Wyrmgrave</h1></div><div class="names" hidden></div><div class="lines" aria-live="polite"></div><div class="card0"><button class="btn" data-go>Begin the tale</button></div><button class="btn quiet" data-skip>Skip</button>';
   box.querySelector('.names').innerHTML=HEROES.map(([k])=>`<b>${HERO[k]?.n||''}</b>`).join('');document.body.append(box);cvs=box.querySelector('canvas');words();calmly=!!calm;
-  const got=await Promise.race([Promise.all([...Object.entries(FILES).map(([n,s])=>load(n,s)),cards().catch(()=>0)]).then(()=>true),new Promise(r=>setTimeout(r,20000,false))]);
+  const clips=wide()?Promise.race([loadReel(),new Promise(r=>setTimeout(r,12000,null))]):null;const got=await Promise.race([Promise.all([...Object.entries(FILES).map(([n,s])=>load(n,s)),cards().catch(()=>0)]).then(()=>true),new Promise(r=>setTimeout(r,20000,false))]);
   if(!box)return false;if(!got||NEED.some(n=>!img[n]))throw Error('pictures of the film are missing');img.shadow=shadow();img.spear=spear();
   if(!Film.flat)try{G=gpu(cvs)}catch(e){console.warn('film:',e.message);G=null}
   if(!G){const c=document.createElement('canvas');cvs.replaceWith(c);cvs=c;G=plain(c)}
-  cvs.addEventListener('webglcontextlost',()=>run?.stop());fitTo();return true}
+  cvs.addEventListener('webglcontextlost',()=>run?.stop());fitTo();const v=await clips;if(!box)return false;if(v&&wide()){reel=v;v.hidden=true;box.querySelector('.old').after(v)}return true}
 /* the mask of the shadow becomes a black shape */
 function shadow(){const m=img.shade,c=document.createElement('canvas');c.width=512;c.height=512;if(!m)return c;const x=c.getContext('2d');x.drawImage(m,0,0,512,512);const d=x.getImageData(0,0,512,512);for(let i=0;i<d.data.length;i+=4){d.data[i+3]=d.data[i];d.data[i]=d.data[i+1]=d.data[i+2]=0}x.putImageData(d,0,0);return c}
 /* a spear with a torn pennant, for the kneeling ranks */
 function spear(){const c=document.createElement('canvas');c.width=128;c.height=512;const x=c.getContext('2d'),p=(f,...a)=>{x.fillStyle=f;x.beginPath();a.forEach(([u,v],i)=>i?x.lineTo(u,v):x.moveTo(u,v));x.fill()};
   p('#6d5a48',[58,60],[63,60],[65,512],[56,512]);p('#b9b4a8',[60.5,4],[68,34],[62.5,62],[58.5,62],[53,34]);p('#7a2a22',[64,70],[122,84],[96,104],[118,126],[92,136],[104,158],[64,150]);p('#54201c',[64,112],[92,118],[88,136],[64,132]);return c}
-function drop(){const b=box;box=null;G?.free();G=null;img={};b?.remove()}
+function drop(){const b=box;box=null;reel?.pause();reel=null;G?.free();G=null;img={};b?.remove()}
 /* the music starts at its first bar; the film then keeps step with it */
 async function song(){try{if(!context())return;await Promise.race([AC.resume(),new Promise(r=>setTimeout(r,400))]);if(VOL.music)await Promise.race([piece('title').catch(()=>{}),new Promise(r=>setTimeout(r,1500))]);if(!run)return;if(MUS.now){fade(MUS.now,.2);MUS.now=null}MUS.at.title=0;MUS.want=null;music('title')}catch{}}
 async function play(now){if(run)return run.done;let over;const done=new Promise(r=>over=r),me=run={done,stop(){},on:false};const was=typeof MUS!=='undefined'?MUS.want:null;
-  let raf=0,last=0,snd=null;const keep=document.activeElement,hush=()=>{if(AC&&me.on)document.hidden?AC.suspend().catch(()=>{}):AC.resume().catch(()=>{});last=0};
+  let raf=0,last=0,snd=null;const keep=document.activeElement,hush=()=>{if(document.hidden)reel?.pause();if(AC&&me.on)document.hidden?AC.suspend().catch(()=>{}):AC.resume().catch(()=>{});last=0};
   const stop=me.stop=async()=>{if(me.gone)return;me.gone=true;cancelAnimationFrame(raf);if(!me.end)hush1(snd);removeEventListener('resize',size);removeEventListener('keydown',key,true);document.removeEventListener('visibilitychange',hush);
     if(me.m&&me.m===MUS.now)me.m.g.gain.cancelScheduledValues(AC.currentTime),me.m.g.gain.setTargetAtTime(1,AC.currentTime,.9);if(AC?.state==='suspended'&&!document.hidden&&me.on)AC.resume().catch(()=>{});if(typeof MUS!=='undefined'&&!MUS.want)try{score()}catch{music(was)}
     const b=box;if(b){b.classList.add('off');b.style.pointerEvents='none';const t0=performance.now();await new Promise(r=>{const f=()=>{const k=cl((performance.now()-t0)/(me.end?500:350));b.style.opacity=1-k;k<1&&!document.hidden?requestAnimationFrame(f):r()};f()})}
@@ -382,13 +394,13 @@ async function play(now){if(run)return run.done;let over;const done=new Promise(
     try{if(!me.on){me.w=(me.w||0)+dt;if(!calmly||!me.drew){wait();me.drew=1}return}
       if(held)return;let t=T+dt;if(calmly)t=(me.t??0)+dt;const m=typeof MUS!=='undefined'&&MUS.now?.n==='title'&&AC?.state==='running'&&MUS.now;if(m){const d=AC.currentTime-m.t0-(AC.outputLatency||0)-t;if(d>-3&&d<3)t+=Math.abs(d)>.25?d:d*.08;if(!me.m&&(me.fx||!VOL.fx||t>1.5)&&d>-3&&AC.currentTime>m.t0+.3){me.m=m;const g=m.g.gain,at=k=>Math.max(AC.currentTime,m.t0+k);g.setTargetAtTime(LOUD,AC.currentTime,.4);if(me.fx)for(const[a,b]of VOICE)if(b>t){g.setTargetAtTime(QUIET,at(a-.25),.12);g.setTargetAtTime(LOUD,at(b),.35)}}}   // here the music leads
       t=Math.max(t,me.t??0);me.t=t;if(!snd&&me.fx&&AC?.state==='running'&&(m||!VOL.music||t>1.2))snd=effects(me.fx,m?m.t0:AC.currentTime-(AC.outputLatency||0)-t)||{};
-      if(t>=END){show1(END);me.end=true;return stop()}show1(t);
-      if(!calmly&&t>1){slow=real>24?slow+1:Math.max(0,slow-.5);if(slow>24&&sc>.5){sc*=.8;slow=0;fitTo()}}   // a weak graphics chip gets fewer pixels, not fewer frames
+      if(t>=END){show1(END);me.end=true;return stop()}if(reel)follow(t);show1(t);
+      if(!calmly&&t>1&&!(reel&&t<LAST+1)){slow=real>24?slow+1:Math.max(0,slow-.5);if(slow>24&&sc>.5){sc*=.8;slow=0;fitTo()}}   // a weak graphics chip gets fewer pixels, not fewer frames
     }catch(e){console.warn('film:',e);stop()}};
   addEventListener('keydown',key,true);if(typeof MUS!=='undefined')music(null,.4);
   try{if(!await build()||me.gone){stop();return done}}catch(e){console.warn('film:',e.message);stop();return done}
   box.querySelector('[data-skip]').onclick=stop;box.querySelector('[data-go]').onclick=begin;addEventListener('resize',size);document.addEventListener('visibilitychange',hush);if((VOL.music||VOL.fx)&&context()){if(VOL.fx)track();if(VOL.music)piece('title').catch(()=>{})}
   box.classList.add('ready');wait();if(now){begin()}else box.querySelector('[data-go]').focus({preventScroll:true});raf=requestAnimationFrame(tick);return done}
 /* for tests: show one moment and stay there */
-async function at(t){held=true;if(!box)await build();box.classList.add('ready');box.querySelector('.card0')?.remove();show1(t);return shotAt(t)}
-return{play,at,drop:()=>{held=false;drop()},flat:false,END,get time(){return calmly?run?.t??T:T}}})();
+async function at(t){held=true;if(!box)await build();box.classList.add('ready');box.querySelector('.card0')?.remove();if(reel&&t<LAST){const v=reel;await new Promise(r=>{v.onseeked=r;v.currentTime=t+.01;setTimeout(r,3000)})}show1(t);return shotAt(t)}
+return{play,at,/* fetch the clips early, while the player still reads the title */warm(){if(wide()&&!navigator.connection?.saveData)fetchReel()},drop:()=>{held=false;drop()},flat:false,END,get time(){return calmly?run?.t??T:T}}})();

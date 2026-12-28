@@ -81,7 +81,7 @@ document.addEventListener('keydown',e=>{if(e.defaultPrevented)return;const o=$('
 
 /* ---------- TITLE, HEROES ---------- */
 const place=()=>S.done?'The quest is done':`${HERO[S.hero].n}, ${FOES[Math.min(S.node,FOES.length-1)].place}`;
-function goTitle(){show('title');$('#bgo b').textContent=S.hero?'Continue campaign':'Begin campaign';$('#bgo small').textContent=S.hero?place():'';$('#bnew').hidden=!S.hero;$('#bchron .dot').hidden=!Chronicle.fresh();lead($('#bgo'))}
+function goTitle(){show('title');$('#bgo b').textContent=S.hero?'Continue campaign':'Begin campaign';$('#bgo small').textContent=S.hero?place():'';$('#bnew').hidden=!S.hero;$('#bchron .dot').hidden=!Chronicle.fresh();lead($('#bgo'));if(!S.hero)setTimeout(()=>Film.warm(),1500)}
 /* first look at everyone, then set out */
 let heroK='knight';
 /* a new campaign opens with the film; coming back from the choice of hero does not show it again */

@@ -390,17 +390,23 @@ def voice():
     return y, duck.clip(0, 1)
 
 
+def master(x, ir, out, under=4):
+    """the narrator on top, the rest `under` dB lower while he speaks, a soft ceiling, and into the file"""
+    y, duck = voice()
+    y, duck = y[:len(x)], duck[:len(x)]
+    x = x * db(-under * duck)[:, None] + np.stack([y + db(-15) * fftconvolve(y, ir[:, c])[:len(y)] for c in (0, 1)], 1)
+    x = np.stack([hp(x[:, c], 28) for c in (0, 1)], 1)[:N]
+    x[-int(.5 * SR):] *= np.linspace(1, 0, int(.5 * SR))[:, None]
+    lim = db(-3.6)                                                              # nothing clips
+    x = np.where(np.abs(x) > lim * .7, np.sign(x) * (lim * .7 + lim * .3 * np.tanh((np.abs(x) - lim * .7) / (lim * .3))), x)
+    p = subprocess.Popen(['ffmpeg', '-v', 'error', '-y', '-f', 'f32le', '-ar', str(SR), '-ac', '2', '-i', '-', '-c:a', 'libmp3lame', '-b:a', '128k', out], stdin=subprocess.PIPE)
+    p.communicate(x.astype('<f4').tobytes())
+    if p.returncode: sys.exit(p.returncode)
+
+
 if __name__ == '__main__':
     out = sys.argv[1] if len(sys.argv) > 1 else os.path.join(os.path.dirname(__file__), '..', 'public', 'music', 'film.mp3')
     film()
     ir = hall_ir()
     x = dry + np.stack([fftconvolve(wet[:, c], ir[:, c])[:len(dry)] for c in (0, 1)], 1)
-    y, duck = voice()
-    x = x * db(-2.2 - 4 * duck)[:, None] + np.stack([y + db(-15) * fftconvolve(y, ir[:, c])[:len(y)] for c in (0, 1)], 1)
-    x = np.stack([hp(x[:, c], 28) for c in (0, 1)], 1)[:N]
-    x[-int(.5 * SR):] *= np.linspace(1, 0, int(.5 * SR))[:, None]
-    lim = db(-3.6)                                                              # soft ceiling, nothing clips
-    x = np.where(np.abs(x) > lim * .7, np.sign(x) * (lim * .7 + lim * .3 * np.tanh((np.abs(x) - lim * .7) / (lim * .3))), x)
-    p = subprocess.Popen(['ffmpeg', '-v', 'error', '-y', '-f', 'f32le', '-ar', str(SR), '-ac', '2', '-i', '-', '-c:a', 'libmp3lame', '-b:a', '128k', out], stdin=subprocess.PIPE)
-    p.communicate(x.astype('<f4').tobytes())
-    sys.exit(p.returncode)
+    master(x * db(-2.2), ir, out)
