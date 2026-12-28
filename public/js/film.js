@@ -319,7 +319,7 @@ const shotAt=t=>{let i=6;while(i&&t<CUT[i])i--;return i};
 function barFor(t){const b=barBase(),i=shotAt(t);let v=b;if(i===4&&A>=1)v=Math.max(b,1-568*heroScale()/innerHeight*.99);if(t<1.2)v=mix(1,b,sm(0,1.4,t+.3));return t>=CUT[6]?b*sm(CUT[6]+1.1,CUT[6],t)**2:v}
 
 /* ---- the words ---- */
-const SAY=[[0,2.1,7.9],[1,9.3,16.5,[12.35]],[2,17.75,20.9],[3,21.35,25.1,[22.55]],[4,26.0,33.4,[28.9,31.2]],[5,34.4,44.7,[40.7]],[6,46.0,52.9,[50.82]]];
+const SAY=[[0,2.3,7.9,[5.1]],[1,9.4,16.5,[12.45]],[2,17.8,20.6],[3,20.9,25.1,[22.75]],[4,26.1,33.4,[29.1,31.25]],[5,34.75,44.7,[40.7]],[6,46.1,53.1,[51.1]]];     // each part comes with the narrator's voice
 /* every line in its parts, each with the time when it comes */
 const parts=(s,n)=>n===5||n===6?s.split(/(?<=\.) /):n===4?s.split(/(?<=,) /):s.split(/(?<=,) /);
 function words(){const p=box.querySelector('.lines');p.innerHTML='';box.says=SAY.map(([n,a,b,more=[]])=>{const e=document.createElement('p');e.hidden=true;const w=[];parts(LORE.film[n]||'',n).forEach((q,j)=>{const t0=j?more[j-1]??a+j*1.2:a;q.split(' ').forEach((x,k)=>{const s=document.createElement('span');s.textContent=x;e.append(s,' ');w.push([s,t0+k*.085])})});p.append(e);return{e,a,b,w}})}
@@ -332,7 +332,9 @@ function text(t){for(const l of box.says){const on=t>=l.a-.05&&t<l.b+.5;l.e.hidd
 /* ---- sound ----
    All effects are one finished track in step with the film (music/film.mp3, made by tools/film-sound.py). It starts on the
    same instant as the music, so the two cannot drift apart. */
-const LOUD=1.8,NOISE=.62;let fxBuf=null;
+/* when the narrator speaks; the music steps back for him (the same times as SPOKEN in the tool) */
+const VOICE=[[2.3,7.4],[9.45,15.2],[17.85,19.3],[20.95,25.2],[26.15,32.2],[34.8,37.3],[40.75,41.75],[46.15,47.45],[51.15,53]];
+const LOUD=1.8,QUIET=.95,NOISE=.78;let fxBuf=null;
 const track=()=>fxBuf||=fetch('music/film.mp3').then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()}).then(b=>AC.decodeAudioData(b)).catch(()=>{fxBuf=null;return null});
 /* t0: the moment on the sound clock when the film began */
 function effects(b,t0){const s=AC.createBufferSource(),g=AC.createGain(),t=AC.currentTime+.02,d=Math.max(0,t-t0);if(d>b.duration-.1)return null;s.buffer=b;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(NOISE*VOL.fx,t+(d>.2?.25:.02));s.connect(g);g.connect(master);s.start(Math.max(t,t0),d);return{s,g}}
@@ -367,7 +369,7 @@ async function song(){try{if(!context())return;await Promise.race([AC.resume(),n
 async function play(now){if(run)return run.done;let over;const done=new Promise(r=>over=r),me=run={done,stop(){},on:false};const was=typeof MUS!=='undefined'?MUS.want:null;
   let raf=0,last=0,snd=null;const keep=document.activeElement,hush=()=>{if(AC&&me.on)document.hidden?AC.suspend().catch(()=>{}):AC.resume().catch(()=>{});last=0};
   const stop=me.stop=async()=>{if(me.gone)return;me.gone=true;cancelAnimationFrame(raf);if(!me.end)hush1(snd);removeEventListener('resize',size);removeEventListener('keydown',key,true);document.removeEventListener('visibilitychange',hush);
-    if(me.m&&me.m===MUS.now)me.m.g.gain.setTargetAtTime(1,AC.currentTime,.9);if(AC?.state==='suspended'&&!document.hidden&&me.on)AC.resume().catch(()=>{});if(typeof MUS!=='undefined'&&!MUS.want)try{score()}catch{music(was)}
+    if(me.m&&me.m===MUS.now)me.m.g.gain.cancelScheduledValues(AC.currentTime),me.m.g.gain.setTargetAtTime(1,AC.currentTime,.9);if(AC?.state==='suspended'&&!document.hidden&&me.on)AC.resume().catch(()=>{});if(typeof MUS!=='undefined'&&!MUS.want)try{score()}catch{music(was)}
     const b=box;if(b){b.classList.add('off');b.style.pointerEvents='none';const t0=performance.now();await new Promise(r=>{const f=()=>{const k=cl((performance.now()-t0)/(me.end?500:350));b.style.opacity=1-k;k<1&&!document.hidden?requestAnimationFrame(f):r()};f()})}
     drop();run=null;keep?.isConnected&&keep.focus?.({preventScroll:true});over()};
   const size=()=>{if(!G)return;fitTo();if(me.on)show1(T);else wait()};
@@ -377,7 +379,7 @@ async function play(now){if(run)return run.done;let over;const done=new Promise(
   let begun=0;const begin=async()=>{if(begun||me.gone)return;begun=1;const c=box.querySelector('.card0');c.classList.add('off');if(VOL.fx&&context())track().then(b=>me.fx=b);box.querySelector('[data-skip]').focus({preventScroll:true});const t0=performance.now(),s=song();while(performance.now()-t0<550){me.fadeOut=(performance.now()-t0)/550;await new Promise(r=>setTimeout(r,16));if(me.gone)return}await s;if(me.gone)return;c.remove();T=0;last=0;me.on=true};
   const tick=n=>{if(me.gone)return;raf=requestAnimationFrame(tick);const dt=last?Math.min(.1,(n-last)/1000):0,real=last?n-last:0;last=n;if(document.hidden)return;
     try{if(!me.on){me.w=(me.w||0)+dt;if(!calmly||!me.drew){wait();me.drew=1}return}
-      if(held)return;let t=T+dt;if(calmly)t=(me.t??0)+dt;const m=typeof MUS!=='undefined'&&MUS.now?.n==='title'&&AC?.state==='running'&&MUS.now;if(m){const d=AC.currentTime-m.t0-(AC.outputLatency||0)-t;if(d>-3&&d<3)t+=Math.abs(d)>.25?d:d*.08;if(!me.m&&d>-3&&AC.currentTime>m.t0+.3){me.m=m;m.g.gain.setTargetAtTime(LOUD,AC.currentTime,.4)}}   // here the music leads
+      if(held)return;let t=T+dt;if(calmly)t=(me.t??0)+dt;const m=typeof MUS!=='undefined'&&MUS.now?.n==='title'&&AC?.state==='running'&&MUS.now;if(m){const d=AC.currentTime-m.t0-(AC.outputLatency||0)-t;if(d>-3&&d<3)t+=Math.abs(d)>.25?d:d*.08;if(!me.m&&(me.fx||!VOL.fx||t>1.5)&&d>-3&&AC.currentTime>m.t0+.3){me.m=m;const g=m.g.gain,at=k=>Math.max(AC.currentTime,m.t0+k);g.setTargetAtTime(LOUD,AC.currentTime,.4);if(me.fx)for(const[a,b]of VOICE)if(b>t){g.setTargetAtTime(QUIET,at(a-.25),.12);g.setTargetAtTime(LOUD,at(b),.35)}}}   // here the music leads
       t=Math.max(t,me.t??0);me.t=t;if(!snd&&me.fx&&AC?.state==='running'&&(m||!VOL.music||t>1.2))snd=effects(me.fx,m?m.t0:AC.currentTime-(AC.outputLatency||0)-t)||{};
       if(t>=END){show1(END);me.end=true;return stop()}show1(t);
       if(!calmly&&t>1){slow=real>24?slow+1:Math.max(0,slow-.5);if(slow>24&&sc>.5){sc*=.8;slow=0;fitTo()}}   // a weak graphics chip gets fewer pixels, not fewer frames

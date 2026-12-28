@@ -14,4 +14,6 @@ one came from. Last column: what was found when the original source was checked 
 | campfire-1 | OpenGameArt, `fireplace-sound-loop` (fire.wav) | not shown | a comment there reports that the maker confirmed CC0 |
 | thunder-1 | OpenGameArt, `100-cc0-sfx-2` (sfx100v2_thunder_01) | rubberduck | CC0 is in the title, page could not be opened |
 
+`voice.flac` is the narrator, made by the game's author in Google AI Studio (Gemini speech) from the film's captions.
+
 Everything else in the film (wind, wings, drums, heart, breath, whispers, magic) is made by the script itself.

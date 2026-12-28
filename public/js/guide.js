@@ -25,10 +25,10 @@ const Guide=(()=>{
   const first=()=>G&&!duel&&G.foe===0&&S.node===0&&!S.done;
   const calmNow=()=>first()&&Settings.get('hints')!==false&&!busy&&!G.over&&G.act===0&&!sel&&!inp.drag&&$('#app').dataset.v==='battle'&&!$('#ov').classList.contains('on');
   const next=()=>Object.keys(HINT).find(k=>!seen.has(k)&&HINT[k].on());
-  let cur='',el=null,box=null,line=null,since=0,wait=0,raf=0,open=false,pos=null,sig='',placed=0,told={},hand=null;
+  let cur='',el=null,box=null,line=null,since=0,wait=0,raf=0,open=false,pos=null,sig='',placed=0,told={},near=[],hand=null;
 
   function build(){box=document.createElement('div');box.id='gh';box.className='plate';box.setAttribute('role','status');box.innerHTML='<p></p><div><button class="btn quiet" id="ghok">Got it</button><button class="btn quiet" id="ghno">No more hints</button></div>';
-    line=document.createElement('div');line.id='ghl';line.setAttribute('aria-hidden','true');line.innerHTML='<svg><path class="a"/><path class="b"/><path class="c"/></svg>';$('#battle').append(line,box);
+    line=document.createElement('div');line.id='ghl';line.setAttribute('aria-hidden','true');line.innerHTML='<svg><path class="a"/><path class="b"/><path class="c"/></svg><svg><path class="r"/></svg>';$('#battle').append(line,box);
     $('#ghok').onclick=()=>{sfx.click();done(cur)};$('#ghno').onclick=()=>{sfx.click();if(Settings.set)Settings.set('hints',false);else for(const k in HINT)learn(k);cur='';shut()}}
   function done(k){if(!k)return;learn(k);if(k===cur)cur='';shut();step()}
   /* what a player does without being told, nobody has to tell him */
@@ -48,7 +48,7 @@ const Guide=(()=>{
   const KEEP=[['.tok,.hero,#pow,#end,#battle .corner>*,#hint:not(:empty)',9000],['.hcard',5000],['.say',6000],['.mana,.cnt,#log .lm,.hn,#battle .plate:not(#gh):not(#hint)',2500]];
   function settle(r){/* a card under the mouse is large and lies on top; the plate does not dodge it */if(pos&&document.querySelector('.hcard.big'))return;
     const w=box.offsetWidth,h=box.offsetHeight,W=innerWidth,H=innerHeight,O=[];for(const[q,c]of KEEP)for(const e of document.querySelectorAll(q)){const b=e.getBoundingClientRect();if(b.width&&!(el!==e&&el.contains(e))&&(e.id!=='hint'||getComputedStyle(e).opacity>.05))O.push([b.left-6,b.top-6,b.right+6,b.bottom+6,c,e===el||e.contains(el)])}
-    const s=O.map(o=>o.slice(0,4).map(v=>Math.round(v/6)).join()).join('|')+w+h+W+H+Math.round(r.left/6)+','+Math.round(r.top/6);if(s===sig)return;const now=performance.now();if(pos&&now-placed<180)return;sig=s;placed=now;
+    near=O;const s=O.map(o=>o.slice(0,4).map(v=>Math.round(v/6)).join()).join('|')+w+h+W+H+Math.round(r.left/6)+','+Math.round(r.top/6);if(s===sig)return;const now=performance.now();if(pos&&now-placed<180)return;sig=s;placed=now;
     const cx=r.left+r.width/2,cy=r.top+r.height/2,cost=(x,y)=>{let v=0;for(const o of O){const a=Math.min(x+w,o[2])-Math.max(x,o[0]),b=Math.min(y+h,o[3])-Math.max(y,o[1]);if(a>0&&b>0)v+=o[4]+a*b*.4}
         const gx=Math.max(x-r.right,r.left-x-w,0),gy=Math.max(y-r.bottom,r.top-y-h,0),g=Math.hypot(gx,gy);if(g<30)v+=(30-g)*60;v+=g*3+Math.abs(x+w/2-cx)*.6+Math.abs(y+h/2-cy)*.3;return v},
       cross=(x,y)=>{let n=0;const px=Math.max(x,Math.min(x+w,cx)),py=Math.max(y,Math.min(y+h,cy));for(let i=1;i<8;i++){const a=px+(cx-px)*i/8,b=py+(cy-py)*i/8;if(O.some(o=>!o[5]&&a>o[0]&&a<o[2]&&b>o[1]&&b<o[3]))n++}return n*900};
@@ -57,8 +57,14 @@ const Guide=(()=>{
   /* the arrow from the plate to its thing, drawn anew in every frame because the thing may move */
   function draw(r){const b={l:pos.x,t:pos.y,r:pos.x+box.offsetWidth,b:pos.y+box.offsetHeight},cx=r.left+r.width/2,cy=r.top+(el.classList.contains('hcard')?r.height*.3:r.height/2),mx=(b.l+b.r)/2,my=(b.t+b.b)/2;
     const cut=(x,y,q,m)=>{/* from the middle of a box towards a point: where the line leaves the box */const ox=(q.l+q.r)/2,oy=(q.t+q.b)/2,dx=x-ox,dy=y-oy,k=Math.min(dx?((q.r-q.l)/2+m)/Math.abs(dx):9,dy?((q.b-q.t)/2+m)/Math.abs(dy):9,1);return[ox+dx*k,oy+dy*k]};
-    const side=cy>b.b?[Math.max(b.l+24,Math.min(b.r-24,cx)),b.b]:cy<b.t?[Math.max(b.l+24,Math.min(b.r-24,cx)),b.t]:cut(cx,cy,b,0),[ax,ay]=side,[tx,ty]=cut(ax,ay,{l:r.left,r:r.right,t:r.top,b:r.bottom},5),d=Math.hypot(tx-ax,ty-ay)||1,ux=(tx-ax)/d,uy=(ty-ay)/d,P=line.firstChild.children,bend=Math.min(14,d*.12)*(ax<innerWidth/2?1:-1);
-    const m=`M${ax} ${ay}Q${(ax+tx)/2-uy*bend} ${(ay+ty)/2+ux*bend} ${tx-ux*9} ${ty-uy*9}`;P[0].setAttribute('d',m);P[1].setAttribute('d',m);P[2].setAttribute('d',`M${tx} ${ty}L${tx-ux*17-uy*9} ${ty-uy*17+ux*9}L${tx-ux*12} ${ty-uy*12}L${tx-ux*17+uy*9} ${ty-uy*17-ux*9}Z`);
+    const side=cy>b.b?[Math.max(b.l+24,Math.min(b.r-24,cx)),b.b]:cy<b.t?[Math.max(b.l+24,Math.min(b.r-24,cx)),b.t]:cut(cx,cy,b,0),[ax,ay]=side,tok=el.classList.contains('tok');
+    /* a creature is touched between its two numbers, from below or from above; everything else where the line meets it */
+    const[tx,ty]=tok&&b.t>r.bottom?[cx,r.bottom-3]:tok&&b.b<r.top?[cx,r.top-3]:cut(ax,ay,{l:r.left,r:r.right,t:r.top,b:r.bottom},5),d=Math.hypot(tx-ax,ty-ay)||1,ux=(tx-ax)/d,uy=(ty-ay)/d,P=line.firstChild.children,bend=Math.min(14,d*.12)*(ax<innerWidth/2?1:-1);
+    /* would it run over a creature, a number or a hero? then only the last piece of it, right at the thing, and a ring around the thing */
+    let far=false;if(d>44)for(let i=1;i<16&&!far;i++){const k=i/16,q=k*(1-k)*2,x=ax+(tx-ax)*k-uy*bend*q,y=ay+(ty-ay)*k+ux*bend*q;far=near.some(o=>!o[5]&&o[4]>2500&&x>o[0]&&x<o[2]&&y>o[1]&&y<o[3])}
+    const sx=far?tx-ux*34:ax,sy=far?ty-uy*34:ay,free=!far||!near.some(o=>!o[5]&&sx>o[0]&&sx<o[2]&&sy>o[1]&&sy<o[3]),w=far?0:bend,g=5,L=r.left-g,T1=r.top-g,R1=r.right+g,B=r.bottom+g,c=14;
+    line.firstChild.style.opacity=free?1:0;const m=`M${sx} ${sy}Q${(sx+tx)/2-uy*w} ${(sy+ty)/2+ux*w} ${tx-ux*9} ${ty-uy*9}`;P[0].setAttribute('d',m);P[1].setAttribute('d',m);P[2].setAttribute('d',`M${tx} ${ty}L${tx-ux*17-uy*9} ${ty-uy*17+ux*9}L${tx-ux*12} ${ty-uy*12}L${tx-ux*17+uy*9} ${ty-uy*17-ux*9}Z`);
+    line.lastChild.firstChild.setAttribute('d',far?`M${L+c} ${T1}H${R1-c}Q${R1} ${T1} ${R1} ${T1+c}V${B-c}Q${R1} ${B} ${R1-c} ${B}H${L+c}Q${L} ${B} ${L} ${B-c}V${T1+c}Q${L} ${T1} ${L+c} ${T1}Z`:'');
     line.style.setProperty('--ux',-ux*5+'px');line.style.setProperty('--uy',-uy*5+'px')}
   hook('render',step);hook('screen',()=>{cur='';hand=null;shut()});hook('battle',()=>{cur='';hand=null;told={};shut();step()});
   /* switched on again in the settings: all of them once more */

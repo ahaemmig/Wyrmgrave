@@ -1,7 +1,8 @@
 """Makes public/music/film.mp3: every sound of the opening film in one stereo track, in step with public/js/film.js.
 A few free recordings (tools/film-sounds, sources in SOURCES.md there) carry the beasts, fire, steel, thunder and rain;
 wind, wings, drums, breath and the rest are built here from noise and damped oscillations. All stand in one large hall. Needs numpy, scipy and ffmpeg:  python3 tools/film-sound.py
-The track carries no music and no words. Under the captions it stays low between 1 and 4 kHz, so a narrator fits in."""
+The narrator (tools/film-sounds/voice.flac) is cut into his phrases and laid on the captions; the effects step back for him,
+and film.js does the same with the music (VOICE there = SPOKEN here)."""
 import os, subprocess, sys
 import numpy as np
 from scipy.signal import fftconvolve, lfilter, butter, sosfilt
@@ -12,6 +13,9 @@ CUT = [n * BAR for n in (0, 3, 6, 9, 12, 16, 19)]
 HERO = [CUT[4] + k * BEAT for k in (0, 1, 3, 5, 7)]          # the same beats as in film.js
 R = np.random.default_rng(7)
 N = int(END * SR)
+# where each phrase stands in the recording (from, to) and when it is heard in the film
+SPOKEN = [(0, 2.42, 2.30), (3.04, 5.30, 5.15), (6.22, 8.76, 9.45), (9.76, 12.47, 12.50), (14.41, 15.85, 17.85), (17.49, 21.80, 20.88),
+          (22.94, 25.74, 26.15), (26.71, 28.33, 29.15), (28.89, 29.77, 31.30), (31.39, 33.90, 34.80), (34.82, 35.81, 40.75), (36.89, 38.20, 46.15), (39.35, 41.17, 51.15)]
 dry, wet = np.zeros((N + SR * 8, 2)), np.zeros((N + SR * 8, 2))
 
 
@@ -328,7 +332,7 @@ def film():
     for at, p, g, z in ((.55, -.5, -8, 1.2), (.86, -.2, -13, 1), (1.12, .1, -14, .9), (2.34, -.45, -11, 1.1), (2.65, .1, -14, .9), (3.05, .35, -12, 1), (3.18, .6, -15, .9), (4.4, -.1, -16, .8), (4.6, .45, -15, .9), (4.8, .2, -17, .8)):
         put(w0 + at, ignite(1.1, z), g, p, -10 - g / 4)
     for p in (-.75, 0, .75): put(w0 + .5, ends(fire(8.0, 1.1, .7), 1.6, .45), -18, p, -16)
-    put(30.6, roar(3.4, True), -20, .5, 3, .8)                                      # far off, over the mountain
+    put(32.1, roar(2.6, True), -20, .5, 3, .8)                                      # far off, over the mountain
     put(CUT[4] - .8, drawn(drum(52), .8), -14, 0, -14)
     # 5  the five
     for i, at in enumerate(HERO): put(at, drum((58, 55, 52, 49, 46)[i], 1.6, .45), -10, 0, -7)
@@ -366,11 +370,33 @@ def film():
     wide(CUT[6] + .8, lambda: ends(wind(6.0, .35), 1.5, 3.2), -19)
 
 
+def voice():
+    """the narrator: a little warmer and nearer, every phrase equally loud, in the same hall"""
+    q = subprocess.run(['ffmpeg', '-v', 'error', '-i', os.path.join(os.path.dirname(os.path.abspath(__file__)), 'film-sounds', 'voice.flac'), '-ac', '1', '-ar', str(SR), '-f', 'f32le', '-'], capture_output=True, check=True).stdout
+    x = np.frombuffer(q, '<f4').astype(float)
+    y, duck = np.zeros(len(dry)), np.zeros(len(dry))
+    for a, b, at in SPOKEN:
+        p = ends(hp(x[int(a * SR):int(b * SR)], 65), .012, .03)
+        p = p + .35 * lp(p, 190)
+        e = np.sqrt(lp(p ** 2, 9, 1).clip(1e-9))                               # gentle levelling
+        p = p * (np.maximum(e, .02) / .1) ** -.35
+        loud = np.sqrt((p[np.abs(p) > np.abs(p).max() * .05] ** 2).mean())
+        p = np.tanh(p / loud * .145 * (1.25 if at > 51 else 1)) * 1.02
+        i = int(at * SR)
+        y[i:i + len(p)] += p
+        duck[max(0, i - int(.12 * SR)):i + len(p)] = 1
+    k = int(.22 * SR)
+    duck = np.convolve(duck, np.hanning(k) / np.hanning(k).sum(), 'same') if k < 2000 else fftconvolve(duck, np.hanning(k) / np.hanning(k).sum(), 'same')
+    return y, duck.clip(0, 1)
+
+
 if __name__ == '__main__':
     out = sys.argv[1] if len(sys.argv) > 1 else os.path.join(os.path.dirname(__file__), '..', 'public', 'music', 'film.mp3')
     film()
     ir = hall_ir()
     x = dry + np.stack([fftconvolve(wet[:, c], ir[:, c])[:len(dry)] for c in (0, 1)], 1)
+    y, duck = voice()
+    x = x * db(-8.5 * duck)[:, None] + np.stack([y + db(-15) * fftconvolve(y, ir[:, c])[:len(y)] for c in (0, 1)], 1)
     x = np.stack([hp(x[:, c], 28) for c in (0, 1)], 1)[:N]
     x[-int(.5 * SR):] *= np.linspace(1, 0, int(.5 * SR))[:, None]
     lim = db(-2)                                                               # soft ceiling, nothing clips

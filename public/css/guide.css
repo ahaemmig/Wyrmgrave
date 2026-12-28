@@ -15,8 +15,8 @@
 #gh .btn{pointer-events:auto;min-height:40px;padding:4px 12px 5px;font-size:var(--t-s);border-radius:4px}#gh #ghno{color:var(--dim);font-weight:500}#gh #ghno:hover{color:var(--bone)}
 @media(pointer:coarse){#gh .btn{min-height:44px}}@media(max-width:560px){#gh{width:204px;padding:9px 6px 2px}#gh>div{gap:0}}
 #ghl{position:absolute;inset:0;z-index:9;pointer-events:none;opacity:0;transition:opacity var(--fast)}#ghl.on{opacity:1;transition:opacity var(--mid) var(--out)}
-#ghl svg{width:100%;height:100%;overflow:visible}#ghl path{fill:none;stroke-linecap:round;stroke-linejoin:round}#ghl .a{stroke:#120809;stroke-width:8;opacity:.75}#ghl .b{stroke:var(--gold);stroke-width:3.5}#ghl .c{fill:var(--gold);stroke:#120809;stroke-width:2;paint-order:stroke}
-#ghl svg{animation:ghbob 1.3s ease-in-out infinite}@keyframes ghbob{50%{translate:var(--ux) var(--uy)}}
+#ghl svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}#ghl path{fill:none;stroke-linecap:round;stroke-linejoin:round}#ghl .a{stroke:#120809;stroke-width:8;opacity:.75}#ghl .b{stroke:var(--gold);stroke-width:3.5}#ghl .c{fill:var(--gold);stroke:#120809;stroke-width:2;paint-order:stroke}
+#ghl .r{animation:ghring 1.3s ease-in-out infinite;stroke:var(--gold);stroke-width:3;filter:drop-shadow(0 0 6px #ffcf6a)}#ghl svg:first-child{animation:ghbob 1.3s ease-in-out infinite}@keyframes ghring{50%{opacity:.45}}@keyframes ghbob{50%{translate:var(--ux) var(--uy)}}
 
 /* ---------- How to play: five pages of one book ---------- */
 #ov .box.gbook{width:min(max(1000px,118vh),100%);padding:20px clamp(12px,3vw,34px) 18px;gap:0;grid-template-rows:auto auto minmax(0,1fr) auto;max-height:calc(100vh - 32px);max-height:calc(100dvh - 32px)}
