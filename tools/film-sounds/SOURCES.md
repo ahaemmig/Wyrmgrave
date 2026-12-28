@@ -17,3 +17,6 @@ one came from. Last column: what was found when the original source was checked 
 `voice.flac` is the narrator, made by the game's author in Google AI Studio (Gemini speech) from the film's captions.
 
 Everything else in the film (wind, wings, drums, heart, breath, whispers, magic) is made by the script itself.
+
+`oath-kneel.mp3`, `oath-tell.mp3` and `oath-order.mp3` are the Archangel in the film before Act III (`tools/film-oath.py`),
+three parts of one recording made with ElevenLabs v4 on Higgsfield, voice "Alistair". They also led the lips in the clips.
