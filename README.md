@@ -8,6 +8,8 @@ A dark medieval fantasy card game for the browser. Fight your way through a camp
 
 - 5 heroes and 161 cards to collect: goblins, slimes, dragons, undead, dwarves, elves, ice creatures, angels and demons
 - Campaign in three acts with 28 fights, bosses, relics and a story
+- Battles on a 3D board with seven settings, from the old hall to hell (computers only; phones and older graphics chips keep the flat board)
+- Two short films with spoken words, a chronicle that fills with the story, and hints for the first battles
 - Every foe unlocks new cards for your campaign deck, and the fights get harder the further you go
 - Hero powers that grow after Act I and Act II, with two ways to choose from for every hero
 - Fuse two or three copies of a card into a stronger one
