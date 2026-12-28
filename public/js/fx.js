@@ -1,6 +1,9 @@
 /* ---------- EFFECTS: particles on one canvas, plus sound made in the browser ---------- */
 const $=s=>document.querySelector(s);
-const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
+/* what the player chose in the settings; anything missing follows the system or stays as it was */
+const OWN=(()=>{try{const j=JSON.parse(localStorage.getItem('wyrmgrave-settings')||'{}');return j&&typeof j==='object'&&!Array.isArray(j)?j:{}}catch{return{}}})();
+/* calm: few movements, from the game's own setting or else the system's */
+let calm;const setCalm=v=>{calm=!!v;document.documentElement.classList.toggle('calm',calm)};{const m=matchMedia('(prefers-reduced-motion:reduce)');setCalm(OWN.calm??m.matches);m.addEventListener?.('change',()=>OWN.calm==null&&setCalm(m.matches))}
 const sleep=ms=>new Promise(r=>setTimeout(r,calm?ms*.45:ms));
 const R=(a,b)=>a+Math.random()*(b-a);
 const cv=$('#fx'),cx=cv.getContext('2d');let parts=[],raf=0,lastT=0,DPR=1;

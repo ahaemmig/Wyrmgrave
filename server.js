@@ -12,7 +12,7 @@ const lan = require('./server/lan.js');
 const WISH = +process.env.PORT || 3000;              // the port to use when none is given
 let PORT = WISH;
 const ROOT = path.join(__dirname, 'public');
-const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.webp': 'image/webp', '.woff2': 'font/woff2', '.mp3': 'audio/mpeg', '.txt': 'text/plain; charset=utf-8' };
+const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.webp': 'image/webp', '.woff2': 'font/woff2', '.mp3': 'audio/mpeg', '.mp4': 'video/mp4', '.txt': 'text/plain; charset=utf-8' };
 const EMOTES = 4;
 const MAXPLAYERS = 500;      // most open connections in all
 const SEATS_PER_IP = 8;      // most connections from one computer, so one cannot fill the server
@@ -159,7 +159,7 @@ const server = http.createServer(async (req, res) => {
     fs.stat(file, (err, st) => {
       if (err || !st.isFile()) return reply(res, 404, { error: 'not found' });
       const ext = path.extname(file);
-      res.writeHead(200, { 'Content-Type': TYPES[ext] || 'application/octet-stream', 'Content-Length': st.size, 'Cache-Control': ext === '.webp' || ext === '.woff2' || ext === '.mp3' ? 'public, max-age=86400' : 'no-cache' });
+      res.writeHead(200, { 'Content-Type': TYPES[ext] || 'application/octet-stream', 'Content-Length': st.size, 'Cache-Control': ext === '.webp' || ext === '.woff2' || ext === '.mp3' || ext === '.mp4' ? 'public, max-age=86400' : 'no-cache' });
       if (req.method === 'HEAD') return res.end();
       fs.createReadStream(file).pipe(res);
     });

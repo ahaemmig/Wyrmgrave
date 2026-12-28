@@ -23,15 +23,6 @@ for(const e of['pointerdown','pointerup','keydown'])addEventListener(e,()=>{if(A
 document.addEventListener('visibilitychange',musicLevel);
 
 /* ---------- volume ---------- */
-function sndIcons(){const off=!VOL.music&&!VOL.fx;document.querySelectorAll('.snd').forEach(b=>{b.innerHTML=off?IC.mute:IC.sound;b.classList.toggle('off',off);b.setAttribute('aria-label','Sound and music')})}
-function setVol(k,v){VOL[k]=v;keepVol();if(out)out.gain.setTargetAtTime(.5*VOL.fx,AC.currentTime,.03);if(k==='music'){if(v)wake();musicLevel()}sndIcons()}
-function closeVol(focus){const p=document.querySelector('.vol');if(!p)return;const b=p.from;p.remove();b?.setAttribute('aria-expanded','false');if(focus)b?.focus()}
-function openVol(b){const d=document.createElement('div');d.className='vol panel';d.from=b;d.setAttribute('role','group');d.setAttribute('aria-label','Sound and music');b.setAttribute('aria-expanded','true');
-  d.innerHTML=[['music','Music'],['fx','Effects']].map(([k,n])=>`<label>${n}<input type="range" min="0" max="100" step="5" data-k="${k}" value="${Math.round(VOL[k]*100)}"></label>`).join('')+'<button class="btn alt"></button>';
-  const btn=d.querySelector('button'),name=()=>btn.textContent=VOL.music||VOL.fx?'Turn all sound off':'Turn sound on';name();
-  d.oninput=e=>{setVol(e.target.dataset.k,e.target.value/100);name()};d.onchange=e=>{if(e.target.dataset.k==='fx')sfx.card()};
-  btn.onclick=()=>{const on=!(VOL.music||VOL.fx);setVol('music',on?.6:0);setVol('fx',on?1:0);d.querySelectorAll('input').forEach(i=>i.value=VOL[i.dataset.k]*100);name();sfx.click()};
-  $('#app').append(d);const r=b.getBoundingClientRect(),w=d.offsetWidth;d.style.top=r.bottom+10+'px';d.style.left=Math.max(8,Math.min(innerWidth-w-8,r.right-w))+'px';d.querySelector('input').focus({preventScroll:true})}
-document.querySelectorAll('.snd').forEach(b=>b.onclick=()=>{const o=document.querySelector('.vol'),same=o?.from===b;closeVol();if(!same){sfx.click();openVol(b)}});
-addEventListener('pointerdown',e=>{if(!e.target.closest?.('.vol,.snd'))closeVol()},true);
-addEventListener('keydown',e=>{if(e.key==='Escape'&&document.querySelector('.vol')){e.stopPropagation();closeVol(true)}},true);
+function setVol(k,v){VOL[k]=v;keepVol();if(out)out.gain.setTargetAtTime(.5*VOL.fx,AC.currentTime,.03);if(k==='music'){if(v)wake();musicLevel()}}
+/* the sound panel became part of the settings; the chronicle still asks to close it */
+const closeVol=()=>{};

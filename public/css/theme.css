@@ -1,0 +1,12 @@
+/* Shared sizes, colours and timings. Every part of the game uses these and adds no others.
+   Buttons: .btn the one main action, .alt the second, .quiet the rest, .bad destroys something, .gold fuses. */
+:root{--t-s:clamp(14px,.8vmin + 8.4px,17.5px);--t-m:clamp(16px,1.1vmin + 9px,21px);--t-l:clamp(18px,1.4vmin + 9px,25px);
+--t-h3:clamp(24px,2vmin + 11px,34px);--t-h2:clamp(34px,3.6vmin + 18px,58px);
+--s1:4px;--s2:8px;--s3:12px;--s4:16px;--s5:24px;--s6:36px;--r:6px;
+--ink:#120809;--can:#63e07a;--pick:#ffd24a;--aim:#ff5b45;--ally:#6fe0ff;--good:#9dff94;--bad:#ffb0a0;
+--fast:.14s;--mid:.26s;--slow:.6s;--out:cubic-bezier(.2,.8,.3,1);--in:cubic-bezier(.6,0,1,.7);
+--plate:linear-gradient(#2f1e1a,#1e1311);--edge:inset 0 1px 0 #ffd9a02e,inset 0 0 0 3px #150c0b,0 14px 40px #000b}
+.btn.quiet{background:none;border-color:transparent;box-shadow:none;color:var(--gold);padding-inline:10px}
+.btn.quiet:hover{border-color:var(--brass2)} .btn.bad{color:var(--bad)}
+.plate{background:var(--plate);border:2px solid var(--brass2);border-radius:var(--r);box-shadow:var(--edge)}
+html.calm *,html.calm *::before,html.calm *::after{animation:none!important;transition:none!important}

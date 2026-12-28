@@ -1,0 +1,23 @@
+/* The 3D board: the battle is drawn on #b3d, the elements of the 2D board stay in place, unseen, for targeting and for the effects */
+#b3d{position:absolute;inset:0;width:100%;height:100%;display:none;transition:opacity .3s,filter 1.1s ease-out}
+.b3 #b3d{display:block}
+.b3 .bgp{display:none}
+.b3 #stage{display:block;max-width:none}
+.b3 #stage::before{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse 75% 80% at 50% 45%,#0000 55%,#06030499 100%),linear-gradient(0deg,#080405d0 0,#0804056b 17%,#0000 30%)}
+.b3 .bline,.b3 .bar,.b3 #mid,.b3 #hand{position:absolute}
+.b3 .bar{left:0;right:0;display:block}
+.b3 #hand{left:0;right:0;bottom:0}
+.b3 .bline .tok{height:calc(var(--s)*var(--hr));margin-top:calc(var(--s)*var(--hr)/-2)}
+.b3 .hero{position:absolute;left:calc(50% - var(--s)/2);top:0;height:calc(var(--s)*var(--hr))}
+.b3 .tok>*,.b3 .hero>*,.b3 .tok::before,.b3 .hero::before,.b3 .fan i,.b3 .cnt i,.b3 .bline>.mk{visibility:hidden}
+.b3 .tok:focus-visible,.b3 .hero:focus-visible{outline:none}
+.b3 .bar .side{position:absolute;padding:0!important;top:0;bottom:0}
+.b3 #bar1 .side.l{left:var(--fan);width:0}
+.b3 #bar1 .side.r{left:calc(50% + var(--hw)*.78);right:auto}
+.b3 #bar0 .side.r{left:calc(50% + var(--hw)*1.82);right:auto}
+.b3 #bar0 .side.l{left:0;width:0}
+.b3 #pow{position:absolute;left:calc(50% + var(--hw)*.85);top:12%}
+/* the number lies on the pile of cards, the whole pile answers to the pointer */
+.b3 .cnt{position:fixed;left:var(--dx);top:var(--dy);translate:-50% -50%;width:var(--dw);height:calc(var(--dw)*1.15);justify-content:center}.b3 #cnt1{left:var(--dx1);top:var(--dy1);width:var(--dw1);height:calc(var(--dw1)*1.15)}
+.b3 .cnt i{display:none}.b3 .cnt b{font-size:calc(var(--t-l)*1.1);font-weight:800;text-shadow:0 0 6px #000,0 0 6px #000,0 1px 3px #000}
+.b3 #mid{left:0;right:0;height:46px}
